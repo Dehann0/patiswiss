@@ -1,0 +1,216 @@
+"use client";
+
+import { useEffect } from "react";
+import { Instagram, MapPin, X } from "lucide-react";
+import {
+  BUSINESS,
+  OPENING_HOURS,
+  SERVICE_HOURS,
+  SOCIAL_LINKS,
+} from "@/lib/business";
+
+interface InfoModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+function HoursList({
+  hours,
+}: {
+  hours: ReadonlyArray<{ day: string; hours: string }>;
+}) {
+  return (
+    <div className="space-y-3 text-sm">
+      {hours.map((row, index) => (
+        <div
+          key={row.day}
+          className={`flex items-center justify-between ${
+            index < hours.length - 1
+              ? "border-b border-neutral-100 pb-3"
+              : ""
+          }`}
+        >
+          <span className="text-neutral-600">{row.day}</span>
+          <span className="font-semibold text-neutral-900">{row.hours}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function InfoModal({ isOpen, onClose }: InfoModalProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[60] flex flex-col bg-black/45 backdrop-blur-sm"
+      role="presentation"
+    >
+      <button
+        type="button"
+        onClick={onClose}
+        className="min-h-[28vh] flex-1"
+        aria-label="Bilgi kartını kapat"
+      />
+
+      <div
+        className="animate-slide-up mx-auto flex w-full max-w-lg max-h-[68vh] flex-col overflow-hidden rounded-t-[32px] bg-white shadow-[0_-12px_40px_rgba(0,0,0,0.18)]"
+        onClick={(event) => event.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Bilgi"
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          className="shrink-0 px-6 pb-2 pt-4"
+          aria-label="Kapat"
+        >
+          <div className="mx-auto h-1.5 w-14 rounded-full bg-neutral-300" />
+          <p className="mt-2 text-center text-[11px] font-medium tracking-[0.08em] text-neutral-400">
+            Kapatmak icin asagi cekin veya dokunun
+          </p>
+        </button>
+
+        <div className="flex items-center justify-between px-6 pb-3">
+          <h2 className="text-2xl font-bold text-neutral-900">Bilgi</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#4c7a70] text-white transition hover:bg-[#3f655d]"
+            aria-label="Kapat"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="flex-1 space-y-8 overflow-y-auto px-6 pb-4">
+          <section>
+            <HoursList hours={OPENING_HOURS} />
+          </section>
+
+          <section>
+            <div className="flex gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-neutral-100">
+                <MapPin className="h-5 w-5 text-[#4c7a70]" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-bold text-neutral-900">Adres</h3>
+                  <a
+                    href={BUSINESS.mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-neutral-400"
+                  >
+                    Yol Tarifi Al &gt;
+                  </a>
+                </div>
+                <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+                  {BUSINESS.address}
+                </p>
+                <a
+                  href={BUSINESS.phoneHref}
+                  className="mt-3 inline-block text-lg font-bold text-neutral-900"
+                >
+                  {BUSINESS.phone}
+                </a>
+              </div>
+            </div>
+          </section>
+
+          <section className="text-center">
+            <h3 className="text-lg font-bold text-neutral-900">
+              {BUSINESS.name}
+            </h3>
+            <p className="mt-3 text-sm leading-relaxed text-neutral-600">
+              {BUSINESS.description}
+            </p>
+          </section>
+
+          <section>
+            <div className="mb-4 flex items-center gap-3">
+              <div className="h-px flex-1 bg-neutral-200" />
+              <h3 className="text-xs font-semibold tracking-[0.2em] text-neutral-400">
+                BİZİ TAKİP ET
+              </h3>
+              <div className="h-px flex-1 bg-neutral-200" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              {SOCIAL_LINKS.map((link) => (
+                <a
+                  key={link.name}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3 rounded-2xl border border-neutral-100 bg-white p-3 shadow-sm transition hover:bg-neutral-50"
+                >
+                  <div
+                    className={`flex h-10 w-10 items-center justify-center rounded-full bg-neutral-50 ${
+                      link.type === "instagram"
+                        ? "text-pink-500"
+                        : "text-blue-500"
+                    }`}
+                  >
+                    {link.type === "instagram" ? (
+                      <Instagram className="h-5 w-5" />
+                    ) : (
+                      <MapPin className="h-5 w-5" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-neutral-900">
+                      {link.name}
+                    </p>
+                    <p className="truncate text-xs text-neutral-400">
+                      {link.handle}
+                    </p>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </section>
+
+          <section>
+            <div className="mb-4 flex items-center gap-3">
+              <div className="h-px flex-1 bg-neutral-200" />
+              <h3 className="text-xs font-semibold tracking-[0.2em] text-neutral-400">
+                SERVİS SAATLERİ
+              </h3>
+              <div className="h-px flex-1 bg-neutral-200" />
+            </div>
+
+            <HoursList hours={SERVICE_HOURS} />
+          </section>
+        </div>
+
+        <div className="shrink-0 border-t border-neutral-100 bg-white px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full rounded-2xl bg-[#4c7a70] py-3.5 text-sm font-semibold text-white transition hover:bg-[#3f655d]"
+          >
+            Kapat
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

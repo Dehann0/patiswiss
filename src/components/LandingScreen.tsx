@@ -1,0 +1,69 @@
+"use client";
+
+import { useState } from "react";
+import type { MainCategory } from "@/types/menu";
+import { MAIN_CATEGORIES } from "@/types/menu";
+import { BUSINESS } from "@/lib/business";
+import { CATEGORY_ICONS } from "@/lib/category-icons";
+import { Logo } from "./Logo";
+
+interface LandingScreenProps {
+  onCategorySelect: (category: MainCategory) => void;
+}
+
+const FALLBACK_BG =
+  "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=1200&q=80";
+
+export function LandingScreen({ onCategorySelect }: LandingScreenProps) {
+  const [videoFailed, setVideoFailed] = useState(false);
+
+  return (
+    <section id="landing" className="relative min-h-screen">
+      <div className="fixed inset-0 z-0 overflow-hidden bg-black">
+        {!videoFailed ? (
+          <video
+            autoPlay
+            muted
+            loop
+            playsInline
+            onError={() => setVideoFailed(true)}
+            className="h-full w-full object-cover object-center"
+          >
+            <source src={BUSINESS.videoPath} type="video/mp4" />
+          </video>
+        ) : (
+          <div
+            className="h-full w-full bg-cover bg-center"
+            style={{ backgroundImage: `url(${FALLBACK_BG})` }}
+          />
+        )}
+      </div>
+
+      <div className="fixed inset-0 z-[1] bg-black/40" />
+
+      <div className="relative z-10 mx-auto flex min-h-screen max-w-lg flex-col px-6 pb-36 pt-10">
+        <Logo className="mx-auto" />
+
+        <div className="mt-36 grid grid-cols-2 gap-4">
+          {MAIN_CATEGORIES.map((category) => {
+            const Icon = CATEGORY_ICONS[category];
+
+            return (
+              <button
+                key={category}
+                type="button"
+                onClick={() => onCategorySelect(category)}
+                className="flex aspect-[1.05] flex-col items-center justify-center rounded-2xl border border-white/10 bg-neutral-900/40 px-4 py-6 backdrop-blur-md transition hover:scale-[1.02] hover:bg-neutral-900/55"
+              >
+                <Icon className="mb-4 h-10 w-10 text-white" strokeWidth={1.5} />
+                <span className="text-center text-sm font-bold tracking-[0.12em] text-white">
+                  {category}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
