@@ -31,13 +31,17 @@ function killPort(port) {
   }
 }
 
-const nextDir = path.join(process.cwd(), ".next");
-
-try {
-  fs.rmSync(nextDir, { recursive: true, force: true });
-} catch {
-  // Ignore if folder is locked; dev server restart may still help.
+function removeDirSafe(dirPath) {
+  try {
+    fs.rmSync(dirPath, { recursive: true, force: true });
+  } catch {
+    // Folder may be locked by OneDrive or a running process.
+  }
 }
 
+const root = process.cwd();
+removeDirSafe(path.join(root, ".next"));
+removeDirSafe(path.join(root, "node_modules", ".cache"));
+
 killPort(3000);
-console.log("Temizlendi: .next silindi, port 3000 bosaltildi.");
+console.log("Temizlendi: .next ve webpack cache silindi, port 3000 bosaltildi.");
