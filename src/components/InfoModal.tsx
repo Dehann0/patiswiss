@@ -76,17 +76,22 @@ export function InfoModal({ isOpen, onClose }: InfoModalProps) {
         aria-modal="true"
         aria-label="Bilgi"
       >
-        <button
-          type="button"
-          onClick={onClose}
-          className="shrink-0 px-6 pb-2 pt-4"
-          aria-label="Kapat"
-        >
-          <div className="mx-auto h-1.5 w-14 rounded-full bg-neutral-300" />
-          <p className="mt-2 text-center text-[11px] font-medium tracking-[0.08em] text-neutral-400">
-            Kapatmak icin asagi cekin veya dokunun
-          </p>
-        </button>
+        <div className="shrink-0 px-6 pb-2 pt-4">
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full"
+            aria-label="Kapat"
+          >
+            <div className="mx-auto h-1.5 w-14 rounded-full bg-neutral-300" />
+          </button>
+          <a
+            href="tel:05446988842"
+            className="mt-2 block text-center text-[13px] font-medium tracking-[0.08em] text-neutral-400 transition hover:text-[#4c7a70]"
+          >
+            Eniac Bilişim
+          </a>
+        </div>
 
         <div className="flex items-center justify-between px-6 pb-3">
           <h2 className="text-2xl font-bold text-neutral-900">Bilgi</h2>

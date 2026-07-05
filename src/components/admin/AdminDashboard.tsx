@@ -22,6 +22,7 @@ import {
   deleteProduct,
   fetchAllProducts,
   toggleProductStatus,
+  cleanupEmptyCategoryBanners,
 } from "@/lib/menu-data";
 import { MENU_UNAVAILABLE_MESSAGE } from "@/lib/env-config";
 import { formatPrice, getProductImageUrl, normalizeText } from "@/lib/utils";
@@ -47,7 +48,9 @@ export function AdminDashboard() {
     setLoading(true);
     try {
       const data = await fetchAllProducts();
-      setProducts(data ?? []);
+      const safeData = data ?? [];
+      setProducts(safeData);
+      await cleanupEmptyCategoryBanners(safeData);
     } catch (error) {
       console.error("loadProducts failed:", error);
       toast.error(MENU_UNAVAILABLE_MESSAGE);
@@ -417,6 +420,7 @@ export function AdminDashboard() {
       <ProductFormModal
         isOpen={formOpen}
         productId={editingProduct?.id}
+        products={products}
         initialData={
           editingProduct ? mapProductToFormData(editingProduct) : undefined
         }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { StatusToggle } from "@/components/admin/StatusToggle";
@@ -10,18 +10,25 @@ import {
   createProduct,
   updateProduct,
 } from "@/lib/menu-data";
+import {
+  extractUniqueSubCategoriesForMainCategory,
+  normalizeCategoryKey,
+} from "@/lib/category-utils";
 import { MAIN_CATEGORIES } from "@/types/menu";
-import type { ProductFormData } from "@/types/product";
-import { PRODUCT_TAGS, SUB_CATEGORY_SUGGESTIONS } from "@/types/product";
+import type { Product, ProductFormData } from "@/types/product";
+import { PRODUCT_TAGS } from "@/types/product";
 import toast from "react-hot-toast";
 
 interface ProductFormModalProps {
   isOpen: boolean;
   initialData?: ProductFormData;
   productId?: string;
+  products?: Product[];
   onClose: () => void;
   onSaved: () => void;
 }
+
+const NEW_SUB_CATEGORY_VALUE = "__NEW__";
 
 const emptyForm = (): ProductFormData => ({
   name: "",
@@ -41,18 +48,67 @@ export function ProductFormModal({
   isOpen,
   initialData,
   productId,
+  products = [],
   onClose,
   onSaved,
 }: ProductFormModalProps) {
   const [form, setForm] = useState<ProductFormData>(emptyForm());
   const [saving, setSaving] = useState(false);
+  const [subCategoryMode, setSubCategoryMode] = useState<"select" | "custom">(
+    "select",
+  );
   const isEditing = Boolean(productId);
 
+  const subCategoryOptions = useMemo(() => {
+    const fromProducts = extractUniqueSubCategoriesForMainCategory(
+      products,
+      form.main_category,
+    );
+    const unique = new Set(fromProducts);
+
+    const current = normalizeCategoryKey(form.sub_category);
+    if (current) unique.add(current);
+
+    return [...unique].sort((a, b) => a.localeCompare(b, "tr-TR"));
+  }, [products, form.main_category, form.sub_category]);
+
   useEffect(() => {
-    if (isOpen) {
-      setForm(initialData ?? emptyForm());
-    }
-  }, [isOpen, initialData]);
+    if (!isOpen) return;
+
+    const nextForm = initialData ?? emptyForm();
+    setForm(nextForm);
+
+    const options = extractUniqueSubCategoriesForMainCategory(
+      products,
+      nextForm.main_category,
+    );
+    const normalizedSub = normalizeCategoryKey(nextForm.sub_category);
+    const existsInList = options.some(
+      (option) => normalizeCategoryKey(option) === normalizedSub,
+    );
+
+    setSubCategoryMode(existsInList || !normalizedSub ? "select" : "custom");
+  }, [isOpen, initialData, products]);
+
+  useEffect(() => {
+    if (!isOpen || subCategoryMode === "custom") return;
+
+    setForm((current) => {
+      const normalizedCurrent = normalizeCategoryKey(current.sub_category);
+      const stillValid = subCategoryOptions.some(
+        (option) => normalizeCategoryKey(option) === normalizedCurrent,
+      );
+
+      if (stillValid || subCategoryOptions.length === 0) {
+        return current;
+      }
+
+      return {
+        ...current,
+        sub_category: subCategoryOptions[0] ?? "",
+      };
+    });
+  }, [form.main_category, isOpen, subCategoryMode, subCategoryOptions]);
 
   if (!isOpen) return null;
 
@@ -71,9 +127,17 @@ export function ProductFormModal({
       return;
     }
 
+    if (!form.sub_category.trim()) {
+      toast.error("Alt kategori zorunludur.");
+      return;
+    }
+
     setSaving(true);
     try {
-      const payload = formDataToPayload(form);
+      const payload = formDataToPayload({
+        ...form,
+        sub_category: normalizeCategoryKey(form.sub_category),
+      });
 
       if (isEditing && productId) {
         await updateProduct(productId, payload);
@@ -191,20 +255,60 @@ export function ProductFormModal({
               <span className="mb-1.5 block text-sm font-medium">
                 Alt Kategori
               </span>
-              <input
-                list="sub-category-options"
-                value={form.sub_category}
-                onChange={(event) =>
-                  updateField("sub_category", event.target.value)
-                }
-                className="w-full rounded-2xl border border-neutral-200 px-4 py-3 outline-none focus:border-[#4c7a70]"
-                placeholder="Orn: TATLI"
-              />
-              <datalist id="sub-category-options">
-                {SUB_CATEGORY_SUGGESTIONS.map((item) => (
-                  <option key={item} value={item} />
-                ))}
-              </datalist>
+              {subCategoryMode === "custom" ? (
+                <div className="space-y-2">
+                  <input
+                    value={form.sub_category}
+                    onChange={(event) =>
+                      updateField("sub_category", event.target.value)
+                    }
+                    className="w-full rounded-2xl border border-neutral-200 px-4 py-3 outline-none focus:border-[#4c7a70]"
+                    placeholder="Yeni alt kategori adi (Orn: TATLI)"
+                  />
+                  {subCategoryOptions.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setSubCategoryMode("select")}
+                      className="text-xs font-medium text-[#4c7a70] hover:underline"
+                    >
+                      Mevcut listeden sec
+                    </button>
+                  ) : null}
+                </div>
+              ) : (
+                <select
+                  value={
+                    subCategoryOptions.some(
+                      (option) =>
+                        normalizeCategoryKey(option) ===
+                        normalizeCategoryKey(form.sub_category),
+                    )
+                      ? form.sub_category
+                      : subCategoryOptions[0] ?? ""
+                  }
+                  onChange={(event) => {
+                    if (event.target.value === NEW_SUB_CATEGORY_VALUE) {
+                      setSubCategoryMode("custom");
+                      updateField("sub_category", "");
+                      return;
+                    }
+
+                    updateField("sub_category", event.target.value);
+                  }}
+                  className="w-full rounded-2xl border border-neutral-200 px-4 py-3 outline-none focus:border-[#4c7a70]"
+                >
+                  {subCategoryOptions.length === 0 ? (
+                    <option value="">Alt kategori secin</option>
+                  ) : (
+                    subCategoryOptions.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))
+                  )}
+                  <option value={NEW_SUB_CATEGORY_VALUE}>+ Yeni Ekle</option>
+                </select>
+              )}
             </label>
           </div>
 

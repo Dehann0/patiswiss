@@ -106,3 +106,29 @@ export function extractUniqueSubCategoriesForBanners(
 
   return [...unique].sort((a, b) => a.localeCompare(b, "tr-TR"));
 }
+
+export function extractUniqueSubCategoriesForMainCategory(
+  products: ReadonlyArray<{
+    main_category?: string | null;
+    sub_category?: string | null;
+  }>,
+  mainCategory: MainCategory,
+): string[] {
+  const unique = new Set<string>();
+
+  for (const product of products) {
+    if (!matchesMainCategory(String(product.main_category ?? ""), mainCategory)) {
+      continue;
+    }
+
+    const subCategory = String(product.sub_category ?? "").trim();
+    if (!subCategory) continue;
+
+    const normalized = normalizeCategoryKey(subCategory);
+    if (MAIN_CATEGORY_KEYS.has(normalized)) continue;
+
+    unique.add(normalized);
+  }
+
+  return [...unique].sort((a, b) => a.localeCompare(b, "tr-TR"));
+}

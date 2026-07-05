@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ImagePlus, Loader2 } from "lucide-react";
+import { ImagePlus, Loader2, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import {
   extractUniqueSubCategoriesForBanners,
   normalizeCategoryKey,
 } from "@/lib/category-utils";
 import {
+  deleteCategoryBanner,
   fetchAllCategoryBannersAdmin,
   uploadCategoryBannerImage,
   upsertCategoryBanner,
@@ -34,6 +35,7 @@ export function CategoryBannerAdmin({
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [bannersLoading, setBannersLoading] = useState(true);
+  const [deletingBannerId, setDeletingBannerId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const subCategories = useMemo(
@@ -121,6 +123,37 @@ export function CategoryBannerAdmin({
       );
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleDeleteBanner = async (banner: CategoryBanner) => {
+    const confirmed = window.confirm(
+      `"${banner.category_name}" afisini silmek istediginize emin misiniz?`,
+    );
+    if (!confirmed) return;
+
+    setDeletingBannerId(banner.id);
+    try {
+      await deleteCategoryBanner(banner.id);
+      toast.success(`${banner.category_name} afisi silindi.`);
+
+      if (
+        normalizeCategoryKey(categoryName) ===
+        normalizeCategoryKey(banner.category_name)
+      ) {
+        setDescription("");
+        setImageUrl("");
+      }
+
+      await loadBanners();
+    } catch (deleteError) {
+      toast.error(
+        deleteError instanceof Error
+          ? deleteError.message
+          : "Afiş silinemedi.",
+      );
+    } finally {
+      setDeletingBannerId(null);
     }
   };
 
@@ -276,8 +309,17 @@ export function CategoryBannerAdmin({
             {banners.map((banner) => (
               <div
                 key={banner.id}
-                className="overflow-hidden rounded-2xl border border-neutral-100"
+                className="relative overflow-hidden rounded-2xl border border-neutral-100"
               >
+                <button
+                  type="button"
+                  disabled={deletingBannerId === banner.id}
+                  onClick={() => void handleDeleteBanner(banner)}
+                  className="absolute left-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition hover:bg-red-600 disabled:opacity-60"
+                  aria-label={`${banner.category_name} afisini sil`}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={getBannerImageUrl(banner.image_url)}

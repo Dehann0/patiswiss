@@ -65,6 +65,12 @@ export function BottomNav({
             <span className="mt-1 text-[10px] font-semibold tracking-[0.15em] text-neutral-800">
               MENU
             </span>
+            <a
+              href="tel:05446988842"
+              className="mt-px text-[12px] font-medium leading-none tracking-wide text-neutral-400 transition hover:text-[#4c7a70]"
+            >
+              Eniac Bilişim
+            </a>
           </div>
 
           <div className="w-[92px]" aria-hidden />

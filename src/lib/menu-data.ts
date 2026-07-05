@@ -3,7 +3,10 @@ import { mapProductToMenuItem } from "@/lib/product-mapper";
 import { createClient, requireAuthSession } from "@/lib/supabase";
 import { isSupabaseConfigured } from "@/lib/env-config";
 import { CATEGORY_BANNERS_BUCKET } from "@/lib/storage-buckets";
-import { extractUniqueSubCategoriesForBanners } from "@/lib/category-utils";
+import {
+  extractUniqueSubCategoriesForBanners,
+  normalizeCategoryKey,
+} from "@/lib/category-utils";
 import { mapPublicCategoryBanners } from "@/lib/category-banner-utils";
 import type { CategoryBanner, PublicCategoryBanner } from "@/types/banner";
 import type { Product } from "@/types/product";
@@ -274,5 +277,49 @@ export async function upsertCategoryBanner(
   } catch (error) {
     console.error("upsertCategoryBanner failed:", error);
     throw error;
+  }
+}
+
+export async function deleteCategoryBanner(id: string): Promise<void> {
+  try {
+    const { supabase } = await requireAuthSession();
+    const { error } = await supabase
+      .from("category_banners")
+      .delete()
+      .eq("id", id);
+
+    if (error) throw new Error(error.message);
+  } catch (error) {
+    console.error("deleteCategoryBanner failed:", error);
+    throw error;
+  }
+}
+
+export async function cleanupEmptyCategoryBanners(
+  products: Product[],
+): Promise<void> {
+  try {
+    const banners = await fetchAllCategoryBannersAdmin();
+    const activeSubCategories = new Set<string>();
+
+    for (const product of products ?? []) {
+      if (!product.status) continue;
+
+      const subCategory = String(product.sub_category ?? "").trim();
+      if (!subCategory) continue;
+
+      activeSubCategories.add(normalizeCategoryKey(subCategory));
+    }
+
+    await Promise.all(
+      banners
+        .filter(
+          (banner) =>
+            !activeSubCategories.has(normalizeCategoryKey(banner.category_name)),
+        )
+        .map((banner) => deleteCategoryBanner(banner.id)),
+    );
+  } catch (error) {
+    console.error("cleanupEmptyCategoryBanners failed:", error);
   }
 }
