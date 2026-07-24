@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MainCategory } from "@/types/menu";
 import { MAIN_CATEGORIES } from "@/types/menu";
 import type { TenantContext } from "@/types/tenant";
@@ -19,23 +19,49 @@ export function LandingScreen({
   tenant,
   onCategorySelect,
 }: LandingScreenProps) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const [videoFailed, setVideoFailed] = useState(false);
+  const videoSrc = tenant.videoUrl?.trim() ?? "";
+
+  useEffect(() => {
+    setVideoFailed(false);
+    const el = videoRef.current;
+    if (!el || !videoSrc) return;
+
+    el.muted = true;
+    el.defaultMuted = true;
+    el.playsInline = true;
+
+    const tryPlay = () => {
+      void el.play().catch(() => {
+        // Autoplay engellenirse sessiz yeniden dene
+        el.muted = true;
+        void el.play().catch(() => setVideoFailed(true));
+      });
+    };
+
+    tryPlay();
+    el.addEventListener("loadeddata", tryPlay);
+    return () => el.removeEventListener("loadeddata", tryPlay);
+  }, [videoSrc]);
 
   return (
     <section id="landing" className="relative min-h-screen">
       <div className="fixed inset-0 z-0 overflow-hidden bg-black">
-        {!videoFailed && tenant.videoUrl ? (
+        {!videoFailed && videoSrc ? (
           <video
-            key={tenant.videoUrl}
+            key={videoSrc}
+            ref={videoRef}
+            src={videoSrc}
             autoPlay
-            muted
             loop
+            muted
             playsInline
+            controls={false}
+            preload="auto"
             onError={() => setVideoFailed(true)}
             className="h-full w-full object-cover object-center"
-          >
-            <source src={tenant.videoUrl} type="video/mp4" />
-          </video>
+          />
         ) : (
           <div
             className="h-full w-full bg-cover bg-center"
@@ -44,7 +70,7 @@ export function LandingScreen({
         )}
       </div>
 
-      <div className="fixed inset-0 z-[1] bg-black/40" />
+      <div className="pointer-events-none fixed inset-0 z-[1] bg-gradient-to-b from-black/50 via-black/40 to-black/70" />
 
       <div className="relative z-10 mx-auto flex min-h-screen max-w-lg flex-col px-6 pb-36 pt-10">
         <Logo

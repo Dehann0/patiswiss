@@ -7,7 +7,6 @@ import {
   DEFAULT_PRIMARY_COLOR,
   DEFAULT_SECONDARY_COLOR,
   PATISWISS_BUSINESS_ID,
-  STOCK_VIDEO_OPTIONS,
   type TenantContext,
 } from "@/types/tenant";
 
@@ -18,37 +17,35 @@ export function normalizeSlug(slug: string): string {
   return slug.trim().toLocaleLowerCase("tr-TR");
 }
 
-export function buildStockVideoPublicUrl(fileName: string): string {
+export function buildStockVideoPublicUrl(fileNameOrPath: string): string {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-  if (!base || !fileName) return "";
-  return `${base.replace(/\/$/, "")}/storage/v1/object/public/${RESTAURANT_ASSETS_BUCKET}/stock/${fileName}`;
+  const path = String(fileNameOrPath ?? "")
+    .trim()
+    .replace(/^\/+/, "");
+  if (!base || !path) return "";
+  return `${base.replace(/\/$/, "")}/storage/v1/object/public/${RESTAURANT_ASSETS_BUCKET}/${path}`;
 }
 
 /**
  * Resolves video_url values that may be:
  * - full http(s) URL
  * - local public path (/videos/...)
- * - bare stock filename (doner.mp4)
+ * - bare filename (kafe-kahve.mp4) or relative storage path (stock/doner.mp4)
  */
 export function resolveTenantVideoUrl(raw: string | null | undefined): string {
   const value = String(raw ?? "").trim();
-  if (!value) return BUSINESS.videoPath;
+  if (!value) return "";
 
-  if (/^https?:\/\//i.test(value) || value.startsWith("/")) {
+  if (/^https?:\/\//i.test(value)) {
     return value;
   }
 
-  const fileName = value.split("/").pop() ?? value;
-  const isStock =
-    STOCK_VIDEO_OPTIONS.some(
-      (item) => item.fileName.toLowerCase() === fileName.toLowerCase(),
-    ) || /\.mp4$/i.test(fileName);
-
-  if (isStock) {
-    return buildStockVideoPublicUrl(fileName);
+  if (value.startsWith("/")) {
+    return value;
   }
 
-  return value;
+  // Ham dosya adi veya relative path → Storage public URL
+  return buildStockVideoPublicUrl(value);
 }
 
 export function resolveTenantLogoUrl(raw: string | null | undefined): string {

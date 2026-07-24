@@ -5,7 +5,6 @@ import { ImagePlus, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import {
   fetchRestaurantSettings,
-  listStockVideos,
   uploadRestaurantLogo,
   upsertRestaurantSettings,
 } from "@/lib/admin-tenant";
@@ -26,21 +25,14 @@ export function RestaurantSettingsAdmin({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
-  const [stockVideos, setStockVideos] = useState<
-    Array<{ label: string; fileName: string; url: string }>
-  >([]);
 
   const loadSettings = useCallback(async () => {
     if (!businessId) return;
 
     setLoading(true);
     try {
-      const [settingsData, videos] = await Promise.all([
-        fetchRestaurantSettings(businessId),
-        listStockVideos(),
-      ]);
+      const settingsData = await fetchRestaurantSettings(businessId);
       setSettings(settingsData);
-      setStockVideos(videos);
     } catch (error) {
       console.error("loadSettings failed:", error);
       toast.error(
@@ -90,7 +82,6 @@ export function RestaurantSettingsAdmin({
     try {
       const saved = await upsertRestaurantSettings(businessId, {
         logo_url: settings.logo_url,
-        video_url: settings.video_url,
         phone: settings.phone,
         address: settings.address,
         description: settings.description,
@@ -123,12 +114,12 @@ export function RestaurantSettingsAdmin({
       <div className="mb-6">
         <h2 className="text-xl font-bold text-neutral-900">Dukkan Ayarlari</h2>
         <p className="mt-1 text-sm text-neutral-500">
-          {businessName} icin logo, stok video ve iletisim bilgilerini yonet.
+          {businessName} icin logo, renk ve iletisim bilgilerini yonet.
         </p>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <div>
+        <div className="lg:col-span-2">
           <span className="mb-1.5 block text-sm font-medium">Logo</span>
           <div
             onClick={() => document.getElementById("restaurant-logo")?.click()}
@@ -161,29 +152,6 @@ export function RestaurantSettingsAdmin({
             onChange={(event) => void handleLogoUpload(event.target.files?.[0])}
           />
         </div>
-
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium">
-            Stok Giris Videosu
-          </span>
-          <select
-            value={settings.video_url}
-            onChange={(event) => updateField("video_url", event.target.value)}
-            className="w-full rounded-2xl border border-neutral-200 px-4 py-3 outline-none focus:border-[#4c7a70]"
-          >
-            <option value="">Video secilmedi</option>
-            {stockVideos.map((video) => (
-              <option key={video.fileName} value={video.url}>
-                {video.label} ({video.fileName})
-              </option>
-            ))}
-          </select>
-          {settings.video_url ? (
-            <p className="mt-2 truncate text-xs text-neutral-400">
-              {settings.video_url}
-            </p>
-          ) : null}
-        </label>
 
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium">Telefon</span>

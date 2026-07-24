@@ -182,7 +182,7 @@ export async function fetchRestaurantSettings(
 
 /**
  * Dükkan sahibi ayar güncellemesi.
- * is_active (lisans) KASITLI olarak yazılmaz — sadece Süper Admin yönetir.
+ * is_active (lisans) ve video_url KASITLI olarak yazılmaz — sadece Süper Admin yönetir.
  */
 export async function upsertRestaurantSettings(
   businessId: string,
@@ -190,7 +190,6 @@ export async function upsertRestaurantSettings(
     Pick<
       RestaurantSettings,
       | "logo_url"
-      | "video_url"
       | "phone"
       | "address"
       | "description"
@@ -204,10 +203,9 @@ export async function upsertRestaurantSettings(
   try {
     const { supabase } = await requireAuthSession();
 
-    // Güvenlik: istemciden gelse bile is_active asla payload'a alınmaz
+    // Güvenlik: is_active ve video_url istemciden asla yazılmaz
     const brandingPayload = {
       logo_url: payload.logo_url ?? "",
-      video_url: payload.video_url ?? "",
       phone: payload.phone ?? "",
       address: payload.address ?? "",
       description: payload.description ?? "",
@@ -235,7 +233,7 @@ export async function upsertRestaurantSettings(
         .insert({
           business_id: businessId,
           ...brandingPayload,
-          // Yeni satırda varsayılan açık; sonraki lisans değişikliği sadece Super Admin
+          video_url: "",
           is_active: true,
         })
         .select("*")
@@ -306,7 +304,11 @@ export async function uploadRestaurantLogo(
 }
 
 export function buildStockVideoUrl(fileName: string): string {
-  return buildStockVideoPublicUrl(fileName);
+  const clean = String(fileName ?? "")
+    .trim()
+    .replace(/^\/+/, "")
+    .replace(/^stock\//i, "");
+  return buildStockVideoPublicUrl(clean ? `stock/${clean}` : "");
 }
 
 export async function listStockVideos(): Promise<
