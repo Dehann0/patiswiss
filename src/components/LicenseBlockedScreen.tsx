@@ -1,11 +1,14 @@
-import { FALLBACK_WARNING_MESSAGE } from "@/types/site-license";
-
 interface LicenseBlockedScreenProps {
   message?: string;
+  businessName?: string;
 }
 
+const DEFAULT_MESSAGE =
+  "İşletme Hizmet Dışı - Bu restoranın QR menü lisansı pasife alınmıştır.";
+
 export function LicenseBlockedScreen({
-  message = FALLBACK_WARNING_MESSAGE,
+  message = DEFAULT_MESSAGE,
+  businessName = "QR Menü",
 }: LicenseBlockedScreenProps) {
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#070b10] px-6 py-10">
@@ -16,14 +19,16 @@ export function LicenseBlockedScreen({
 
       <div className="relative w-full max-w-md rounded-3xl border border-white/10 bg-white/5 p-8 text-center shadow-2xl backdrop-blur-xl">
         <p className="text-xs font-semibold uppercase tracking-[0.35em] text-[#8fd0c2]">
-          Patiswiss
+          {businessName}
         </p>
 
         <div className="mx-auto mt-6 flex h-16 w-16 items-center justify-center rounded-full border border-[#4c7a70]/40 bg-[#4c7a70]/15">
           <span className="text-2xl font-bold text-[#8fd0c2]">!</span>
         </div>
 
-        <h1 className="mt-6 text-2xl font-bold text-white">Hizmet Devre Dışı</h1>
+        <h1 className="mt-6 text-2xl font-bold text-white">
+          İşletme Hizmet Dışı
+        </h1>
 
         <p className="mt-4 text-sm leading-relaxed text-white/70">{message}</p>
 

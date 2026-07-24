@@ -154,6 +154,7 @@ export async function fetchRestaurantSettings(
         secondary_color: DEFAULT_SECONDARY_COLOR,
         maps_url: "",
         instagram_url: "",
+        is_active: true,
       };
     }
 
@@ -170,6 +171,7 @@ export async function fetchRestaurantSettings(
         String(data.secondary_color ?? "").trim() || DEFAULT_SECONDARY_COLOR,
       maps_url: String(data.maps_url ?? ""),
       instagram_url: String(data.instagram_url ?? ""),
+      is_active: data.is_active !== false,
       updated_at: data.updated_at ? String(data.updated_at) : undefined,
     };
   } catch (error) {
@@ -192,6 +194,7 @@ export async function upsertRestaurantSettings(
       | "secondary_color"
       | "maps_url"
       | "instagram_url"
+      | "is_active"
     >
   >,
 ): Promise<RestaurantSettings> {
@@ -211,6 +214,7 @@ export async function upsertRestaurantSettings(
           secondary_color: payload.secondary_color ?? DEFAULT_SECONDARY_COLOR,
           maps_url: payload.maps_url ?? "",
           instagram_url: payload.instagram_url ?? "",
+          is_active: payload.is_active !== false,
           updated_at: new Date().toISOString(),
         },
         { onConflict: "business_id" },
@@ -233,6 +237,7 @@ export async function upsertRestaurantSettings(
         String(data.secondary_color ?? "").trim() || DEFAULT_SECONDARY_COLOR,
       maps_url: String(data.maps_url ?? ""),
       instagram_url: String(data.instagram_url ?? ""),
+      is_active: data.is_active !== false,
       updated_at: data.updated_at ? String(data.updated_at) : undefined,
     };
   } catch (error) {

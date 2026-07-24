@@ -11,6 +11,9 @@ import {
   type TenantContext,
 } from "@/types/tenant";
 
+export const TENANT_LICENSE_BLOCKED_MESSAGE =
+  "İşletme Hizmet Dışı - Bu restoranın QR menü lisansı pasife alınmıştır.";
+
 export function normalizeSlug(slug: string): string {
   return slug.trim().toLocaleLowerCase("tr-TR");
 }
@@ -67,6 +70,21 @@ export function themeVars(primary?: string, secondary?: string) {
   } as CSSProperties;
 }
 
+function parseIsActive(value: unknown): boolean {
+  if (value === false || value === 0 || value === "false" || value === "0") {
+    return false;
+  }
+  if (value === true || value === 1 || value === "true" || value === "1") {
+    return true;
+  }
+  // Kolon yoksa / belirsizse menü açık kalsın
+  return true;
+}
+
+export function isTenantLicenseActive(tenant: TenantContext): boolean {
+  return tenant.isActive !== false;
+}
+
 function toPhoneHref(phone: string): string {
   const digits = phone.replace(/[^\d+]/g, "");
   if (!digits) return BUSINESS.phoneHref;
@@ -90,6 +108,7 @@ function fallbackPatiswissTenant(slug = "patiswiss"): TenantContext {
     instagramUrl: BUSINESS.instagramUrl,
     primaryColor: DEFAULT_PRIMARY_COLOR,
     secondaryColor: DEFAULT_SECONDARY_COLOR,
+    isActive: true,
   };
 }
 
@@ -122,6 +141,7 @@ function mapTenantRow(
       String(settings?.primary_color ?? "").trim() || DEFAULT_PRIMARY_COLOR,
     secondaryColor:
       String(settings?.secondary_color ?? "").trim() || DEFAULT_SECONDARY_COLOR,
+    isActive: parseIsActive(settings?.is_active),
   };
 }
 
@@ -137,11 +157,12 @@ export async function loadTenantBySlug(
     }
 
     const supabase = createAnonSupabaseClient();
+
+    // Dükkanı slug ile bul (lisans kilidi restaurant_settings.is_active'ten gelir)
     const { data: business, error: businessError } = await supabase
       .from("businesses")
       .select("id, name, slug, is_active")
       .eq("slug", slug)
-      .eq("is_active", true)
       .maybeSingle();
 
     if (businessError) {
@@ -156,13 +177,13 @@ export async function loadTenantBySlug(
     const { data: settings, error: settingsError } = await supabase
       .from("restaurant_settings")
       .select(
-        "business_id, logo_url, video_url, phone, address, description, primary_color, secondary_color, maps_url, instagram_url",
+        "business_id, logo_url, video_url, phone, address, description, primary_color, secondary_color, maps_url, instagram_url, is_active",
       )
       .eq("business_id", business.id)
       .maybeSingle();
 
     if (settingsError) {
-      // theme columns may not exist yet — retry with core columns
+      // is_active / theme kolonlari henuz yoksa core alanlarla dene
       const retry = await supabase
         .from("restaurant_settings")
         .select("business_id, logo_url, video_url, phone, address, description")
@@ -173,10 +194,16 @@ export async function loadTenantBySlug(
         console.error("loadTenantBySlug settings error:", retry.error.message);
       }
 
-      return mapTenantRow(business, (retry.data as Record<string, unknown>) ?? null);
+      return mapTenantRow(
+        business,
+        (retry.data as Record<string, unknown>) ?? null,
+      );
     }
 
-    return mapTenantRow(business, (settings as Record<string, unknown>) ?? null);
+    return mapTenantRow(
+      business,
+      (settings as Record<string, unknown>) ?? null,
+    );
   } catch (error) {
     console.error("loadTenantBySlug failed:", error);
     return slug === "patiswiss" ? fallbackPatiswissTenant(slug) : null;

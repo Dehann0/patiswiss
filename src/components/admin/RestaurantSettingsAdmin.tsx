@@ -9,6 +9,7 @@ import {
   uploadRestaurantLogo,
   upsertRestaurantSettings,
 } from "@/lib/admin-tenant";
+import { StatusToggle } from "@/components/admin/StatusToggle";
 import type { RestaurantSettings } from "@/types/tenant";
 
 interface RestaurantSettingsAdminProps {
@@ -98,6 +99,7 @@ export function RestaurantSettingsAdmin({
         secondary_color: settings.secondary_color,
         maps_url: settings.maps_url,
         instagram_url: settings.instagram_url,
+        is_active: settings.is_active,
       });
       setSettings(saved);
       toast.success(`${businessName} ayarlari kaydedildi.`);
@@ -123,8 +125,24 @@ export function RestaurantSettingsAdmin({
       <div className="mb-6">
         <h2 className="text-xl font-bold text-neutral-900">Dukkan Ayarlari</h2>
         <p className="mt-1 text-sm text-neutral-500">
-          {businessName} icin logo, stok video ve iletisim bilgilerini yonet.
+          {businessName} icin logo, stok video, lisans ve iletisim bilgilerini
+          yonet.
         </p>
+      </div>
+
+      <div className="mb-5 flex items-center justify-between rounded-2xl border border-neutral-100 bg-neutral-50 px-4 py-3">
+        <div>
+          <p className="text-sm font-medium text-neutral-900">
+            QR Menu Lisansi
+          </p>
+          <p className="text-xs text-neutral-500">
+            Kapaliysa musteri menusu kilit ekrani gosterir.
+          </p>
+        </div>
+        <StatusToggle
+          active={settings.is_active !== false}
+          onChange={(active) => updateField("is_active", active)}
+        />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">

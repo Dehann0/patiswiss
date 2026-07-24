@@ -24,6 +24,7 @@ export interface RestaurantSettings {
   secondary_color: string;
   maps_url: string;
   instagram_url: string;
+  is_active: boolean;
   updated_at?: string;
 }
 
@@ -48,6 +49,8 @@ export interface TenantContext {
   instagramUrl: string;
   primaryColor: string;
   secondaryColor: string;
+  /** Per-tenant license: restaurant_settings.is_active */
+  isActive: boolean;
 }
 
 export const STOCK_VIDEO_OPTIONS = [
