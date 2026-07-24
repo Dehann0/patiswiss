@@ -87,28 +87,31 @@ export function isTenantLicenseActive(tenant: TenantContext): boolean {
 
 function toPhoneHref(phone: string): string {
   const digits = phone.replace(/[^\d+]/g, "");
-  if (!digits) return BUSINESS.phoneHref;
+  if (!digits) return "";
   if (digits.startsWith("+")) return `tel:${digits}`;
   if (digits.startsWith("0")) return `tel:+9${digits}`;
   return `tel:${digits}`;
 }
 
 function fallbackPatiswissTenant(slug = "patiswiss"): TenantContext {
+  // Sadece DB/config yokken Patiswiss acilisi icin; diger dukkanlara uygulanmaz
   return {
     businessId: PATISWISS_BUSINESS_ID,
     name: BUSINESS.name,
     slug,
     logoUrl: BUSINESS.logoPath,
     videoUrl: BUSINESS.videoPath,
-    phone: BUSINESS.phone,
-    phoneHref: BUSINESS.phoneHref,
-    address: BUSINESS.address,
-    description: BUSINESS.description,
-    mapsUrl: BUSINESS.mapsUrl,
-    instagramUrl: BUSINESS.instagramUrl,
+    phone: "",
+    phoneHref: "",
+    address: "",
+    description: "",
+    mapsUrl: "",
+    instagramUrl: "",
     primaryColor: DEFAULT_PRIMARY_COLOR,
     secondaryColor: DEFAULT_SECONDARY_COLOR,
     isActive: true,
+    openingHours: [],
+    serviceHours: [],
   };
 }
 
@@ -121,7 +124,7 @@ function mapTenantRow(
   settings: Record<string, unknown> | null,
 ): TenantContext {
   const slug = String(business.slug ?? "").trim() || "menu";
-  const phone = String(settings?.phone ?? "").trim() || BUSINESS.phone;
+  const phone = String(settings?.phone ?? "").trim();
 
   return {
     businessId: String(business.id ?? ""),
@@ -131,17 +134,18 @@ function mapTenantRow(
     videoUrl: resolveTenantVideoUrl(String(settings?.video_url ?? "")),
     phone,
     phoneHref: toPhoneHref(phone),
-    address: String(settings?.address ?? "").trim() || BUSINESS.address,
-    description:
-      String(settings?.description ?? "").trim() || BUSINESS.description,
-    mapsUrl: String(settings?.maps_url ?? "").trim() || BUSINESS.mapsUrl,
-    instagramUrl:
-      String(settings?.instagram_url ?? "").trim() || BUSINESS.instagramUrl,
+    // Patiswiss sabit metinlerine ASLA dusme — bos ise modal gizler
+    address: String(settings?.address ?? "").trim(),
+    description: String(settings?.description ?? "").trim(),
+    mapsUrl: String(settings?.maps_url ?? "").trim(),
+    instagramUrl: String(settings?.instagram_url ?? "").trim(),
     primaryColor:
       String(settings?.primary_color ?? "").trim() || DEFAULT_PRIMARY_COLOR,
     secondaryColor:
       String(settings?.secondary_color ?? "").trim() || DEFAULT_SECONDARY_COLOR,
     isActive: parseIsActive(settings?.is_active),
+    openingHours: [],
+    serviceHours: [],
   };
 }
 

@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import { Instagram, MapPin, X } from "lucide-react";
-import { OPENING_HOURS, SERVICE_HOURS } from "@/lib/business";
 import type { TenantContext } from "@/types/tenant";
 
 interface InfoModalProps {
@@ -54,8 +53,14 @@ export function InfoModal({ isOpen, tenant, onClose }: InfoModalProps) {
 
   if (!isOpen) return null;
 
+  const address = tenant.address?.trim() ?? "";
+  const description = tenant.description?.trim() ?? "";
+  const phone = tenant.phone?.trim() ?? "";
+  const openingHours = tenant.openingHours ?? [];
+  const serviceHours = tenant.serviceHours ?? [];
+
   const socialLinks = [
-    tenant.instagramUrl
+    tenant.instagramUrl?.trim()
       ? {
           name: "Instagram",
           handle: tenant.instagramUrl.replace(/^https?:\/\//, ""),
@@ -63,7 +68,7 @@ export function InfoModal({ isOpen, tenant, onClose }: InfoModalProps) {
           type: "instagram" as const,
         }
       : null,
-    tenant.mapsUrl
+    tenant.mapsUrl?.trim()
       ? {
           name: "Google Maps",
           handle: "Yol tarifi",
@@ -77,6 +82,9 @@ export function InfoModal({ isOpen, tenant, onClose }: InfoModalProps) {
     href: string;
     type: "instagram" | "maps";
   }>;
+
+  const hasAddressBlock = Boolean(address || phone || tenant.mapsUrl?.trim());
+  const hasAboutBlock = Boolean(tenant.name?.trim() || description);
 
   return (
     <div
@@ -109,7 +117,6 @@ export function InfoModal({ isOpen, tenant, onClose }: InfoModalProps) {
           <a
             href="tel:05446988842"
             className="mt-2 block text-center text-[13px] font-medium tracking-[0.08em] text-neutral-400 transition hover:opacity-80"
-            style={{ color: undefined }}
           >
             Eniac Bilişim
           </a>
@@ -129,53 +136,67 @@ export function InfoModal({ isOpen, tenant, onClose }: InfoModalProps) {
         </div>
 
         <div className="flex-1 space-y-8 overflow-y-auto px-6 pb-4">
-          <section>
-            <HoursList hours={OPENING_HOURS} />
-          </section>
+          {openingHours.length > 0 ? (
+            <section>
+              <HoursList hours={openingHours} />
+            </section>
+          ) : null}
 
-          <section>
-            <div className="flex gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-neutral-100">
-                <MapPin
-                  className="h-5 w-5"
-                  style={{ color: tenant.primaryColor }}
-                />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-bold text-neutral-900">Adres</h3>
-                  {tenant.mapsUrl ? (
+          {hasAddressBlock ? (
+            <section>
+              <div className="flex gap-4">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-neutral-100">
+                  <MapPin
+                    className="h-5 w-5"
+                    style={{ color: tenant.primaryColor }}
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-bold text-neutral-900">Adres</h3>
+                    {tenant.mapsUrl?.trim() ? (
+                      <a
+                        href={tenant.mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs text-neutral-400"
+                      >
+                        Yol Tarifi Al &gt;
+                      </a>
+                    ) : null}
+                  </div>
+                  {address ? (
+                    <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+                      {address}
+                    </p>
+                  ) : null}
+                  {phone && tenant.phoneHref ? (
                     <a
-                      href={tenant.mapsUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs text-neutral-400"
+                      href={tenant.phoneHref}
+                      className="mt-3 inline-block text-lg font-bold text-neutral-900"
                     >
-                      Yol Tarifi Al &gt;
+                      {phone}
                     </a>
                   ) : null}
                 </div>
-                <p className="mt-2 text-sm leading-relaxed text-neutral-600">
-                  {tenant.address}
-                </p>
-                {tenant.phone ? (
-                  <a
-                    href={tenant.phoneHref}
-                    className="mt-3 inline-block text-lg font-bold text-neutral-900"
-                  >
-                    {tenant.phone}
-                  </a>
-                ) : null}
               </div>
-            </div>
-          </section>
+            </section>
+          ) : null}
 
-          <section className="text-center">
-            <h3 className="text-lg font-bold text-neutral-900">{tenant.name}</h3>
-            <p className="mt-3 text-sm leading-relaxed text-neutral-600">
-              {tenant.description}
-            </p>
-          </section>
+          {hasAboutBlock ? (
+            <section className="text-center">
+              {tenant.name?.trim() ? (
+                <h3 className="text-lg font-bold text-neutral-900">
+                  {tenant.name}
+                </h3>
+              ) : null}
+              {description ? (
+                <p className="mt-3 text-sm leading-relaxed text-neutral-600">
+                  {description}
+                </p>
+              ) : null}
+            </section>
+          ) : null}
 
           {socialLinks.length > 0 ? (
             <section>
@@ -223,17 +244,19 @@ export function InfoModal({ isOpen, tenant, onClose }: InfoModalProps) {
             </section>
           ) : null}
 
-          <section>
-            <div className="mb-4 flex items-center gap-3">
-              <div className="h-px flex-1 bg-neutral-200" />
-              <h3 className="text-xs font-semibold tracking-[0.2em] text-neutral-400">
-                SERVİS SAATLERİ
-              </h3>
-              <div className="h-px flex-1 bg-neutral-200" />
-            </div>
+          {serviceHours.length > 0 ? (
+            <section>
+              <div className="mb-4 flex items-center gap-3">
+                <div className="h-px flex-1 bg-neutral-200" />
+                <h3 className="text-xs font-semibold tracking-[0.2em] text-neutral-400">
+                  SERVİS SAATLERİ
+                </h3>
+                <div className="h-px flex-1 bg-neutral-200" />
+              </div>
 
-            <HoursList hours={SERVICE_HOURS} />
-          </section>
+              <HoursList hours={serviceHours} />
+            </section>
+          ) : null}
         </div>
 
         <div className="shrink-0 border-t border-neutral-100 bg-white px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">

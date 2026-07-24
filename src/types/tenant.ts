@@ -51,6 +51,9 @@ export interface TenantContext {
   secondaryColor: string;
   /** Per-tenant license: restaurant_settings.is_active */
   isActive: boolean;
+  /** DB'den gelirse gösterilir; yoksa Bilgi modalinda gizlenir */
+  openingHours?: ReadonlyArray<{ day: string; hours: string }>;
+  serviceHours?: ReadonlyArray<{ day: string; hours: string }>;
 }
 
 export const STOCK_VIDEO_OPTIONS = [
