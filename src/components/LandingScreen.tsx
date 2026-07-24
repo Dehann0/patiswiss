@@ -24,6 +24,10 @@ export function LandingScreen({
   const videoSrc = tenant.videoUrl?.trim() ?? "";
 
   useEffect(() => {
+    console.log("Çalıştırılan Canlı Video URL:", videoSrc);
+  }, [videoSrc]);
+
+  useEffect(() => {
     setVideoFailed(false);
     const el = videoRef.current;
     if (!el || !videoSrc) return;

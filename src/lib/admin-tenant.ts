@@ -304,11 +304,7 @@ export async function uploadRestaurantLogo(
 }
 
 export function buildStockVideoUrl(fileName: string): string {
-  const clean = String(fileName ?? "")
-    .trim()
-    .replace(/^\/+/, "")
-    .replace(/^stock\//i, "");
-  return buildStockVideoPublicUrl(clean ? `stock/${clean}` : "");
+  return buildStockVideoPublicUrl(fileName);
 }
 
 export async function listStockVideos(): Promise<
@@ -316,9 +312,10 @@ export async function listStockVideos(): Promise<
 > {
   try {
     const { supabase } = await requireAuthSession();
+    // Videolar bucket root'unda (stock/ klasoru yok)
     const { data, error } = await supabase.storage
       .from(RESTAURANT_ASSETS_BUCKET)
-      .list("stock", { limit: 100 });
+      .list("", { limit: 100 });
 
     if (error || !data) {
       return STOCK_VIDEO_OPTIONS.map((item) => ({

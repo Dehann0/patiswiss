@@ -17,34 +17,69 @@ export function normalizeSlug(slug: string): string {
   return slug.trim().toLocaleLowerCase("tr-TR");
 }
 
+/**
+ * video_url → bucket root'taki ham dosya adi.
+ * stock/ ve restaurant-assets/ eklerini temizler (bucket'ta alt klasor yok).
+ */
+export function cleanStockVideoFileName(raw: string | null | undefined): string {
+  let value = String(raw ?? "").trim();
+  if (!value) return "";
+
+  const marker = `/storage/v1/object/public/${RESTAURANT_ASSETS_BUCKET}/`;
+  const markerIdx = value.toLowerCase().indexOf(marker.toLowerCase());
+  if (markerIdx !== -1) {
+    value = value.slice(markerIdx + marker.length);
+  }
+
+  value = value.split("?")[0]?.split("#")[0] ?? value;
+  value = value.replace(/^\/+/, "");
+
+  // Ornek: restaurant-assets/kafe.mp4 veya .../restaurant-assets/stock/kafe.mp4
+  value = value.replace(/^restaurant-assets\//i, "");
+  while (/^stock\//i.test(value)) {
+    value = value.replace(/^stock\//i, "");
+  }
+
+  // Tam URL'de kalan path segmentlerinden sadece dosya adi
+  const fileName = value.split("/").pop() ?? value;
+  return fileName.trim();
+}
+
 export function buildStockVideoPublicUrl(fileNameOrPath: string): string {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-  const path = String(fileNameOrPath ?? "")
-    .trim()
-    .replace(/^\/+/, "");
-  if (!base || !path) return "";
-  return `${base.replace(/\/$/, "")}/storage/v1/object/public/${RESTAURANT_ASSETS_BUCKET}/${path}`;
+  const fileName = cleanStockVideoFileName(fileNameOrPath);
+  if (!base || !fileName) return "";
+  // Videolar restaurant-assets root'unda: .../restaurant-assets/kafe-kahve.mp4
+  return `${base.replace(/\/$/, "")}/storage/v1/object/public/${RESTAURANT_ASSETS_BUCKET}/${fileName}`;
 }
 
 /**
  * Resolves video_url values that may be:
- * - full http(s) URL
+ * - full http(s) URL (stock/ iceriyorsa duzeltilir)
  * - local public path (/videos/...)
- * - bare filename (kafe-kahve.mp4) or relative storage path (stock/doner.mp4)
+ * - bare filename (kafe-kahve.mp4) veya stock/kafe-kahve.mp4
  */
 export function resolveTenantVideoUrl(raw: string | null | undefined): string {
   const value = String(raw ?? "").trim();
   if (!value) return "";
 
-  if (/^https?:\/\//i.test(value)) {
+  // Yerel public path (Supabase degil)
+  if (value.startsWith("/") && !/restaurant-assets/i.test(value)) {
     return value;
   }
 
-  if (value.startsWith("/")) {
+  // Supabase storage URL veya ham dosya adi → her zaman root public URL
+  if (
+    /^https?:\/\//i.test(value) &&
+    !new RegExp(
+      `/storage/v1/object/public/${RESTAURANT_ASSETS_BUCKET}/`,
+      "i",
+    ).test(value)
+  ) {
+    // Baska CDN / harici tam URL
     return value;
   }
 
-  // Ham dosya adi veya relative path → Storage public URL
   return buildStockVideoPublicUrl(value);
 }
 
