@@ -180,6 +180,10 @@ export async function fetchRestaurantSettings(
   }
 }
 
+/**
+ * Dükkan sahibi ayar güncellemesi.
+ * is_active (lisans) KASITLI olarak yazılmaz — sadece Süper Admin yönetir.
+ */
 export async function upsertRestaurantSettings(
   businessId: string,
   payload: Partial<
@@ -194,35 +198,52 @@ export async function upsertRestaurantSettings(
       | "secondary_color"
       | "maps_url"
       | "instagram_url"
-      | "is_active"
     >
   >,
 ): Promise<RestaurantSettings> {
   try {
     const { supabase } = await requireAuthSession();
-    const { data, error } = await supabase
-      .from("restaurant_settings")
-      .upsert(
-        {
-          business_id: businessId,
-          logo_url: payload.logo_url ?? "",
-          video_url: payload.video_url ?? "",
-          phone: payload.phone ?? "",
-          address: payload.address ?? "",
-          description: payload.description ?? "",
-          primary_color: payload.primary_color ?? DEFAULT_PRIMARY_COLOR,
-          secondary_color: payload.secondary_color ?? DEFAULT_SECONDARY_COLOR,
-          maps_url: payload.maps_url ?? "",
-          instagram_url: payload.instagram_url ?? "",
-          is_active: payload.is_active !== false,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "business_id" },
-      )
-      .select("*")
-      .single();
 
-    if (error) throw new Error(error.message);
+    // Güvenlik: istemciden gelse bile is_active asla payload'a alınmaz
+    const brandingPayload = {
+      logo_url: payload.logo_url ?? "",
+      video_url: payload.video_url ?? "",
+      phone: payload.phone ?? "",
+      address: payload.address ?? "",
+      description: payload.description ?? "",
+      primary_color: payload.primary_color ?? DEFAULT_PRIMARY_COLOR,
+      secondary_color: payload.secondary_color ?? DEFAULT_SECONDARY_COLOR,
+      maps_url: payload.maps_url ?? "",
+      instagram_url: payload.instagram_url ?? "",
+      updated_at: new Date().toISOString(),
+    };
+
+    const { data: updated, error: updateError } = await supabase
+      .from("restaurant_settings")
+      .update(brandingPayload)
+      .eq("business_id", businessId)
+      .select("*")
+      .maybeSingle();
+
+    if (updateError) throw new Error(updateError.message);
+
+    let data = updated;
+
+    if (!data) {
+      const { data: inserted, error: insertError } = await supabase
+        .from("restaurant_settings")
+        .insert({
+          business_id: businessId,
+          ...brandingPayload,
+          // Yeni satırda varsayılan açık; sonraki lisans değişikliği sadece Super Admin
+          is_active: true,
+        })
+        .select("*")
+        .single();
+
+      if (insertError) throw new Error(insertError.message);
+      data = inserted;
+    }
 
     return {
       business_id: String(data.business_id),
