@@ -24,6 +24,7 @@ interface ProductFormModalProps {
   initialData?: ProductFormData;
   productId?: string;
   products?: Product[];
+  businessId?: string;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -49,6 +50,7 @@ export function ProductFormModal({
   initialData,
   productId,
   products = [],
+  businessId,
   onClose,
   onSaved,
 }: ProductFormModalProps) {
@@ -143,7 +145,7 @@ export function ProductFormModal({
         await updateProduct(productId, payload);
         toast.success(`🎉 ${form.name} basariyla guncellendi!`);
       } else {
-        await createProduct(payload);
+        await createProduct(payload, businessId);
         toast.success(`🎉 ${form.name} basariyla eklendi!`);
       }
 
@@ -385,6 +387,7 @@ export function ProductFormModal({
             <span className="mb-2 block text-sm font-medium">Urun Fotografi</span>
             <ImageUploader
               value={form.image_url}
+              businessId={businessId}
               onChange={(url) => updateField("image_url", url)}
             />
           </div>

@@ -3,25 +3,30 @@
 import { useState } from "react";
 import type { MainCategory } from "@/types/menu";
 import { MAIN_CATEGORIES } from "@/types/menu";
-import { BUSINESS } from "@/lib/business";
+import type { TenantContext } from "@/types/tenant";
 import { CATEGORY_ICONS } from "@/lib/category-icons";
 import { Logo } from "./Logo";
 
 interface LandingScreenProps {
+  tenant: TenantContext;
   onCategorySelect: (category: MainCategory) => void;
 }
 
 const FALLBACK_BG =
   "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=1200&q=80";
 
-export function LandingScreen({ onCategorySelect }: LandingScreenProps) {
+export function LandingScreen({
+  tenant,
+  onCategorySelect,
+}: LandingScreenProps) {
   const [videoFailed, setVideoFailed] = useState(false);
 
   return (
     <section id="landing" className="relative min-h-screen">
       <div className="fixed inset-0 z-0 overflow-hidden bg-black">
-        {!videoFailed ? (
+        {!videoFailed && tenant.videoUrl ? (
           <video
+            key={tenant.videoUrl}
             autoPlay
             muted
             loop
@@ -29,7 +34,7 @@ export function LandingScreen({ onCategorySelect }: LandingScreenProps) {
             onError={() => setVideoFailed(true)}
             className="h-full w-full object-cover object-center"
           >
-            <source src={BUSINESS.videoPath} type="video/mp4" />
+            <source src={tenant.videoUrl} type="video/mp4" />
           </video>
         ) : (
           <div
@@ -42,7 +47,12 @@ export function LandingScreen({ onCategorySelect }: LandingScreenProps) {
       <div className="fixed inset-0 z-[1] bg-black/40" />
 
       <div className="relative z-10 mx-auto flex min-h-screen max-w-lg flex-col px-6 pb-36 pt-10">
-        <Logo className="mx-auto" />
+        <Logo
+          className="mx-auto"
+          name={tenant.name}
+          logoUrl={tenant.logoUrl}
+          primaryColor={tenant.primaryColor}
+        />
 
         <div className="mt-36 grid grid-cols-2 gap-4">
           {MAIN_CATEGORIES.map((category) => {

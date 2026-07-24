@@ -2,6 +2,7 @@ import type { MainCategory } from "@/types/menu";
 
 export interface Product {
   id: string;
+  business_id?: string | null;
   name: string;
   price: number;
   discounted_price: number | null;

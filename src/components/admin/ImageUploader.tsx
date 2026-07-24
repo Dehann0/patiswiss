@@ -7,10 +7,15 @@ import { uploadProductImage } from "@/lib/menu-data";
 
 interface ImageUploaderProps {
   value: string;
+  businessId?: string;
   onChange: (url: string) => void;
 }
 
-export function ImageUploader({ value, onChange }: ImageUploaderProps) {
+export function ImageUploader({
+  value,
+  businessId,
+  onChange,
+}: ImageUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -23,7 +28,7 @@ export function ImageUploader({ value, onChange }: ImageUploaderProps) {
 
     setUploading(true);
     try {
-      const url = await uploadProductImage(file);
+      const url = await uploadProductImage(file, businessId);
       onChange(url);
       toast.success("Fotograf WebP olarak yuklendi.");
     } catch (error) {

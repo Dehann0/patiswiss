@@ -11,18 +11,44 @@ import { mapPublicCategoryBanners } from "@/lib/category-banner-utils";
 import type { CategoryBanner, PublicCategoryBanner } from "@/types/banner";
 import type { Product } from "@/types/product";
 
-export async function fetchMenuItems(): Promise<MenuItem[]> {
+export async function fetchMenuItems(
+  businessId?: string,
+): Promise<MenuItem[]> {
   try {
     if (!isSupabaseConfigured()) return [];
 
     const supabase = createClient();
-    const { data, error } = await supabase
+    let query = supabase
       .from("products")
       .select("*")
       .eq("status", true)
       .order("created_at", { ascending: true });
 
+    if (businessId) {
+      query = query.eq("business_id", businessId);
+    }
+
+    const { data, error } = await query;
+
     if (error) {
+      if (
+        businessId &&
+        /business_id|column|schema cache/i.test(error.message)
+      ) {
+        const fallback = await supabase
+          .from("products")
+          .select("*")
+          .eq("status", true)
+          .order("created_at", { ascending: true });
+
+        if (fallback.error) {
+          console.error("Supabase menu fetch error:", fallback.error.message);
+          return [];
+        }
+
+        return ((fallback.data ?? []) as Product[]).map(mapProductToMenuItem);
+      }
+
       console.error("Supabase menu fetch error:", error.message);
       return [];
     }
@@ -34,15 +60,37 @@ export async function fetchMenuItems(): Promise<MenuItem[]> {
   }
 }
 
-export async function fetchAllProducts(): Promise<Product[]> {
+export async function fetchAllProducts(
+  businessId?: string,
+): Promise<Product[]> {
   try {
     const { supabase } = await requireAuthSession();
-    const { data, error } = await supabase
+    let query = supabase
       .from("products")
       .select("*")
       .order("created_at", { ascending: false });
 
+    if (businessId) {
+      query = query.eq("business_id", businessId);
+    }
+
+    const { data, error } = await query;
+
     if (error) {
+      // business_id kolonu henuz yoksa eski tek-dukkan davranisina dus
+      if (
+        businessId &&
+        /business_id|column|schema cache/i.test(error.message)
+      ) {
+        const fallback = await supabase
+          .from("products")
+          .select("*")
+          .order("created_at", { ascending: false });
+
+        if (fallback.error) throw new Error(fallback.error.message);
+        return (fallback.data ?? []) as Product[];
+      }
+
       throw new Error(error.message);
     }
 
@@ -57,12 +105,17 @@ export async function createProduct(
   payload: ReturnType<
     typeof import("@/lib/product-mapper").formDataToPayload
   >,
+  businessId?: string,
 ) {
   try {
     const { supabase } = await requireAuthSession();
+    const insertPayload = businessId
+      ? { ...payload, business_id: businessId }
+      : payload;
+
     const { data, error } = await supabase
       .from("products")
-      .insert(payload)
+      .insert(insertPayload)
       .select("*")
       .single();
 
@@ -126,12 +179,16 @@ export async function toggleProductStatus(id: string, status: boolean) {
   }
 }
 
-export async function uploadProductImage(file: File): Promise<string> {
+export async function uploadProductImage(
+  file: File,
+  businessId?: string,
+): Promise<string> {
   try {
     const { supabase, session } = await requireAuthSession();
     const { compressImageToWebp } = await import("@/lib/image-compress");
     const blob = await compressImageToWebp(file);
-    const fileName = `${session.user.id}/${Date.now()}.webp`;
+    const folder = businessId || session.user.id;
+    const fileName = `${folder}/${Date.now()}.webp`;
 
     const { error } = await supabase.storage
       .from("product-images")
@@ -183,13 +240,23 @@ export async function fetchCategoryBanners(): Promise<PublicCategoryBanner[]> {
   }
 }
 
-export async function fetchAllCategoryBannersAdmin(): Promise<CategoryBanner[]> {
+export async function fetchAllCategoryBannersAdmin(
+  businessId?: string,
+): Promise<CategoryBanner[]> {
   try {
     const { supabase } = await requireAuthSession();
-    const { data, error } = await supabase
+    let query = supabase
       .from("category_banners")
-      .select("category_name, image_url, description, id, created_at, updated_at")
+      .select(
+        "category_name, image_url, description, id, created_at, updated_at, business_id",
+      )
       .order("updated_at", { ascending: false });
+
+    if (businessId) {
+      query = query.eq("business_id", businessId);
+    }
+
+    const { data, error } = await query;
 
     if (error) throw new Error(error.message);
 
@@ -198,6 +265,7 @@ export async function fetchAllCategoryBannersAdmin(): Promise<CategoryBanner[]> 
       category_name: String(row.category_name ?? "").trim(),
       image_url: String(row.image_url ?? "").trim(),
       description: String(row.description ?? "").trim(),
+      business_id: row.business_id ? String(row.business_id) : null,
     })) as CategoryBanner[];
   } catch (error) {
     console.error("fetchAllCategoryBannersAdmin failed:", error);
@@ -205,9 +273,11 @@ export async function fetchAllCategoryBannersAdmin(): Promise<CategoryBanner[]> 
   }
 }
 
-export async function fetchUniqueSubCategoriesForBanners(): Promise<string[]> {
+export async function fetchUniqueSubCategoriesForBanners(
+  businessId?: string,
+): Promise<string[]> {
   try {
-    const products = await fetchAllProducts();
+    const products = await fetchAllProducts(businessId);
     return extractUniqueSubCategoriesForBanners(products);
   } catch (error) {
     console.error("fetchUniqueSubCategoriesForBanners failed:", error);
@@ -215,12 +285,16 @@ export async function fetchUniqueSubCategoriesForBanners(): Promise<string[]> {
   }
 }
 
-export async function uploadCategoryBannerImage(file: File): Promise<string> {
+export async function uploadCategoryBannerImage(
+  file: File,
+  businessId?: string,
+): Promise<string> {
   try {
     const { supabase, session } = await requireAuthSession();
     const { compressBannerImageToWebp } = await import("@/lib/image-compress");
     const blob = await compressBannerImageToWebp(file);
-    const fileName = `${session.user.id}/banner-${Date.now()}.webp`;
+    const folder = businessId || session.user.id;
+    const fileName = `${folder}/banner-${Date.now()}.webp`;
 
     const { error } = await supabase.storage
       .from(CATEGORY_BANNERS_BUCKET)
@@ -254,21 +328,27 @@ export async function upsertCategoryBanner(
   categoryName: string,
   imageUrl: string,
   description = "",
+  businessId?: string,
 ): Promise<CategoryBanner> {
   try {
     const { supabase } = await requireAuthSession();
     const normalized = categoryName.trim().toLocaleUpperCase("tr-TR");
 
+    const payload: Record<string, string> = {
+      category_name: normalized,
+      image_url: imageUrl,
+      description: description.trim(),
+    };
+
+    if (businessId) {
+      payload.business_id = businessId;
+    }
+
     const { data, error } = await supabase
       .from("category_banners")
-      .upsert(
-        {
-          category_name: normalized,
-          image_url: imageUrl,
-          description: description.trim(),
-        },
-        { onConflict: "category_name" },
-      )
+      .upsert(payload, {
+        onConflict: businessId ? "business_id,category_name" : "category_name",
+      })
       .select("*")
       .single();
 
@@ -297,9 +377,10 @@ export async function deleteCategoryBanner(id: string): Promise<void> {
 
 export async function cleanupEmptyCategoryBanners(
   products: Product[],
+  businessId?: string,
 ): Promise<void> {
   try {
-    const banners = await fetchAllCategoryBannersAdmin();
+    const banners = await fetchAllCategoryBannersAdmin(businessId);
     const activeSubCategories = new Set<string>();
 
     for (const product of products ?? []) {

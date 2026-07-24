@@ -10,8 +10,10 @@ import {
 } from "@/lib/category-utils";
 import { MENU_UNAVAILABLE_MESSAGE } from "@/lib/env-config";
 import { fetchMenuItems } from "@/lib/menu-data";
+import { themeVars } from "@/lib/tenant";
 import { getBannerImageUrl } from "@/lib/utils";
 import type { PublicCategoryBanner } from "@/types/banner";
+import type { TenantContext } from "@/types/tenant";
 import { Logo } from "./Logo";
 import { BottomNav } from "./BottomNav";
 import { CategoryTabs } from "./CategoryTabs";
@@ -26,6 +28,7 @@ import {
 } from "./skeletons/MenuSkeletons";
 
 interface MenuAppProps {
+  tenant: TenantContext;
   initialItems?: MenuItem[];
   initialBannersJson?: string;
   initialLoadFailed?: boolean;
@@ -49,11 +52,14 @@ function parseBanners(json: string | undefined): PublicCategoryBanner[] {
   }
 }
 
-async function loadBannersFromApi(): Promise<PublicCategoryBanner[]> {
+async function loadBannersFromApi(
+  businessId: string,
+): Promise<PublicCategoryBanner[]> {
   try {
-    const response = await fetch(`/api/banners?t=${Date.now()}`, {
-      cache: "no-store",
-    });
+    const response = await fetch(
+      `/api/banners?businessId=${encodeURIComponent(businessId)}&t=${Date.now()}`,
+      { cache: "no-store" },
+    );
 
     if (!response.ok) {
       throw new Error("Banner API basarisiz.");
@@ -68,6 +74,7 @@ async function loadBannersFromApi(): Promise<PublicCategoryBanner[]> {
 }
 
 export function MenuApp({
+  tenant,
   initialItems = [],
   initialBannersJson = "[]",
   initialLoadFailed = false,
@@ -92,6 +99,11 @@ export function MenuApp({
   const [infoOpen, setInfoOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<MenuItem | null>(null);
 
+  const cssVars = useMemo(
+    () => themeVars(tenant.primaryColor, tenant.secondaryColor),
+    [tenant.primaryColor, tenant.secondaryColor],
+  );
+
   useEffect(() => {
     if (initialLoadFailed) {
       toast.error(MENU_UNAVAILABLE_MESSAGE);
@@ -109,7 +121,7 @@ export function MenuApp({
 
         if ((initialItems?.length ?? 0) === 0) {
           requests.push(
-            fetchMenuItems()
+            fetchMenuItems(tenant.businessId)
               .then((menuItems) => {
                 if (!cancelled) setItems(menuItems ?? []);
               })
@@ -121,7 +133,7 @@ export function MenuApp({
         }
 
         requests.push(
-          loadBannersFromApi()
+          loadBannersFromApi(tenant.businessId)
             .then((banners) => {
               if (!cancelled && (banners?.length ?? 0) > 0) {
                 setCategoryBanners(banners);
@@ -157,7 +169,12 @@ export function MenuApp({
     return () => {
       cancelled = true;
     };
-  }, [initialItems?.length, initialBannersJson, initialLoadFailed]);
+  }, [
+    initialItems?.length,
+    initialBannersJson,
+    initialLoadFailed,
+    tenant.businessId,
+  ]);
 
   const subCategories = useMemo(() => {
     const categories = (items ?? [])
@@ -231,18 +248,32 @@ export function MenuApp({
   const showLandingSkeleton = view === "landing" && loading && !dataReady;
 
   return (
-    <main className="mx-auto min-h-screen max-w-lg bg-[#F9F9F9]">
+    <main
+      className="mx-auto min-h-screen max-w-lg bg-[#F9F9F9]"
+      style={cssVars}
+    >
       {showLandingSkeleton ? (
         <LandingSkeleton />
       ) : view === "landing" ? (
         <div className={dataReady ? "animate-fade-in" : undefined}>
-          <LandingScreen onCategorySelect={handleCategorySelect} />
+          <LandingScreen
+            tenant={tenant}
+            onCategorySelect={handleCategorySelect}
+          />
         </div>
       ) : showMenuSkeleton ? (
         <section className="min-h-screen bg-[#F9F9F9] pb-32">
-          <div className="bg-[#4c7a70] px-4 py-5">
+          <div
+            className="px-4 py-5"
+            style={{ backgroundColor: tenant.primaryColor }}
+          >
             <div className="flex items-center justify-between gap-3">
-              <Logo variant="header" />
+              <Logo
+                variant="header"
+                name={tenant.name}
+                logoUrl={tenant.logoUrl}
+                primaryColor={tenant.primaryColor}
+              />
               <button
                 type="button"
                 onClick={handleBackClick}
@@ -259,9 +290,17 @@ export function MenuApp({
         <section
           className={`min-h-screen bg-[#F9F9F9] pb-32 ${dataReady ? "animate-fade-in" : ""}`}
         >
-          <div className="bg-[#4c7a70] px-4 py-5">
+          <div
+            className="px-4 py-5"
+            style={{ backgroundColor: tenant.primaryColor }}
+          >
             <div className="flex items-center justify-between gap-3">
-              <Logo variant="header" />
+              <Logo
+                variant="header"
+                name={tenant.name}
+                logoUrl={tenant.logoUrl}
+                primaryColor={tenant.primaryColor}
+              />
               <button
                 type="button"
                 onClick={handleBackClick}
@@ -277,6 +316,7 @@ export function MenuApp({
             tabs={subCategories ?? []}
             activeTab={activeSubCategory}
             onTabChange={setActiveSubCategory}
+            primaryColor={tenant.primaryColor}
           />
 
           {activeSubCategory ? (
@@ -291,6 +331,7 @@ export function MenuApp({
               <ProductList
                 items={filteredItems ?? []}
                 onProductSelect={setSelectedProduct}
+                primaryColor={tenant.primaryColor}
               />
             </>
           ) : null}
@@ -298,6 +339,7 @@ export function MenuApp({
       )}
 
       <BottomNav
+        primaryColor={tenant.primaryColor}
         onInfoClick={() => setInfoOpen(true)}
         onSearchClick={() => setSearchOpen(true)}
         onMenuClick={handleMenuClick}
@@ -318,7 +360,11 @@ export function MenuApp({
         onClose={() => setSelectedProduct(null)}
       />
 
-      <InfoModal isOpen={infoOpen} onClose={() => setInfoOpen(false)} />
+      <InfoModal
+        isOpen={infoOpen}
+        tenant={tenant}
+        onClose={() => setInfoOpen(false)}
+      />
     </main>
   );
 }

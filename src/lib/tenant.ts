@@ -1,0 +1,184 @@
+import type { CSSProperties } from "react";
+import { createAnonSupabaseClient } from "@/lib/supabase-anon";
+import { isSupabaseConfigured } from "@/lib/env-config";
+import { BUSINESS } from "@/lib/business";
+import { RESTAURANT_ASSETS_BUCKET } from "@/lib/storage-buckets";
+import {
+  DEFAULT_PRIMARY_COLOR,
+  DEFAULT_SECONDARY_COLOR,
+  PATISWISS_BUSINESS_ID,
+  STOCK_VIDEO_OPTIONS,
+  type TenantContext,
+} from "@/types/tenant";
+
+export function normalizeSlug(slug: string): string {
+  return slug.trim().toLocaleLowerCase("tr-TR");
+}
+
+export function buildStockVideoPublicUrl(fileName: string): string {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  if (!base || !fileName) return "";
+  return `${base.replace(/\/$/, "")}/storage/v1/object/public/${RESTAURANT_ASSETS_BUCKET}/stock/${fileName}`;
+}
+
+/**
+ * Resolves video_url values that may be:
+ * - full http(s) URL
+ * - local public path (/videos/...)
+ * - bare stock filename (doner.mp4)
+ */
+export function resolveTenantVideoUrl(raw: string | null | undefined): string {
+  const value = String(raw ?? "").trim();
+  if (!value) return BUSINESS.videoPath;
+
+  if (/^https?:\/\//i.test(value) || value.startsWith("/")) {
+    return value;
+  }
+
+  const fileName = value.split("/").pop() ?? value;
+  const isStock =
+    STOCK_VIDEO_OPTIONS.some(
+      (item) => item.fileName.toLowerCase() === fileName.toLowerCase(),
+    ) || /\.mp4$/i.test(fileName);
+
+  if (isStock) {
+    return buildStockVideoPublicUrl(fileName);
+  }
+
+  return value;
+}
+
+export function resolveTenantLogoUrl(raw: string | null | undefined): string {
+  const value = String(raw ?? "").trim();
+  if (!value) return BUSINESS.logoPath;
+  return value;
+}
+
+export function themeVars(primary?: string, secondary?: string) {
+  const primaryColor =
+    String(primary ?? "").trim() || DEFAULT_PRIMARY_COLOR;
+  const secondaryColor =
+    String(secondary ?? "").trim() || DEFAULT_SECONDARY_COLOR;
+
+  return {
+    ["--brand" as string]: primaryColor,
+    ["--brand-secondary" as string]: secondaryColor,
+    ["--brand-soft" as string]: `${primaryColor}22`,
+  } as CSSProperties;
+}
+
+function toPhoneHref(phone: string): string {
+  const digits = phone.replace(/[^\d+]/g, "");
+  if (!digits) return BUSINESS.phoneHref;
+  if (digits.startsWith("+")) return `tel:${digits}`;
+  if (digits.startsWith("0")) return `tel:+9${digits}`;
+  return `tel:${digits}`;
+}
+
+function fallbackPatiswissTenant(slug = "patiswiss"): TenantContext {
+  return {
+    businessId: PATISWISS_BUSINESS_ID,
+    name: BUSINESS.name,
+    slug,
+    logoUrl: BUSINESS.logoPath,
+    videoUrl: BUSINESS.videoPath,
+    phone: BUSINESS.phone,
+    phoneHref: BUSINESS.phoneHref,
+    address: BUSINESS.address,
+    description: BUSINESS.description,
+    mapsUrl: BUSINESS.mapsUrl,
+    instagramUrl: BUSINESS.instagramUrl,
+    primaryColor: DEFAULT_PRIMARY_COLOR,
+    secondaryColor: DEFAULT_SECONDARY_COLOR,
+  };
+}
+
+function mapTenantRow(
+  business: {
+    id?: unknown;
+    name?: unknown;
+    slug?: unknown;
+  },
+  settings: Record<string, unknown> | null,
+): TenantContext {
+  const slug = String(business.slug ?? "").trim() || "menu";
+  const phone = String(settings?.phone ?? "").trim() || BUSINESS.phone;
+
+  return {
+    businessId: String(business.id ?? ""),
+    name: String(business.name ?? "").trim() || slug,
+    slug,
+    logoUrl: resolveTenantLogoUrl(String(settings?.logo_url ?? "")),
+    videoUrl: resolveTenantVideoUrl(String(settings?.video_url ?? "")),
+    phone,
+    phoneHref: toPhoneHref(phone),
+    address: String(settings?.address ?? "").trim() || BUSINESS.address,
+    description:
+      String(settings?.description ?? "").trim() || BUSINESS.description,
+    mapsUrl: String(settings?.maps_url ?? "").trim() || BUSINESS.mapsUrl,
+    instagramUrl:
+      String(settings?.instagram_url ?? "").trim() || BUSINESS.instagramUrl,
+    primaryColor:
+      String(settings?.primary_color ?? "").trim() || DEFAULT_PRIMARY_COLOR,
+    secondaryColor:
+      String(settings?.secondary_color ?? "").trim() || DEFAULT_SECONDARY_COLOR,
+  };
+}
+
+export async function loadTenantBySlug(
+  slugInput: string,
+): Promise<TenantContext | null> {
+  const slug = normalizeSlug(slugInput);
+  if (!slug) return null;
+
+  try {
+    if (!isSupabaseConfigured()) {
+      return slug === "patiswiss" ? fallbackPatiswissTenant(slug) : null;
+    }
+
+    const supabase = createAnonSupabaseClient();
+    const { data: business, error: businessError } = await supabase
+      .from("businesses")
+      .select("id, name, slug, is_active")
+      .eq("slug", slug)
+      .eq("is_active", true)
+      .maybeSingle();
+
+    if (businessError) {
+      console.error("loadTenantBySlug business error:", businessError.message);
+      return slug === "patiswiss" ? fallbackPatiswissTenant(slug) : null;
+    }
+
+    if (!business) {
+      return slug === "patiswiss" ? fallbackPatiswissTenant(slug) : null;
+    }
+
+    const { data: settings, error: settingsError } = await supabase
+      .from("restaurant_settings")
+      .select(
+        "business_id, logo_url, video_url, phone, address, description, primary_color, secondary_color, maps_url, instagram_url",
+      )
+      .eq("business_id", business.id)
+      .maybeSingle();
+
+    if (settingsError) {
+      // theme columns may not exist yet — retry with core columns
+      const retry = await supabase
+        .from("restaurant_settings")
+        .select("business_id, logo_url, video_url, phone, address, description")
+        .eq("business_id", business.id)
+        .maybeSingle();
+
+      if (retry.error) {
+        console.error("loadTenantBySlug settings error:", retry.error.message);
+      }
+
+      return mapTenantRow(business, (retry.data as Record<string, unknown>) ?? null);
+    }
+
+    return mapTenantRow(business, (settings as Record<string, unknown>) ?? null);
+  } catch (error) {
+    console.error("loadTenantBySlug failed:", error);
+    return slug === "patiswiss" ? fallbackPatiswissTenant(slug) : null;
+  }
+}

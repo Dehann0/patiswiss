@@ -21,12 +21,14 @@ interface CategoryBannerAdminProps {
   products: Product[];
   productsLoading: boolean;
   isActive: boolean;
+  businessId?: string;
 }
 
 export function CategoryBannerAdmin({
   products,
   productsLoading,
   isActive,
+  businessId,
 }: CategoryBannerAdminProps) {
   const [banners, setBanners] = useState<CategoryBanner[]>([]);
   const [categoryName, setCategoryName] = useState("");
@@ -48,7 +50,7 @@ export function CategoryBannerAdmin({
     setError(null);
 
     try {
-      const bannerData = await fetchAllCategoryBannersAdmin();
+      const bannerData = await fetchAllCategoryBannersAdmin(businessId);
       setBanners(bannerData);
     } catch (loadError) {
       const message =
@@ -60,7 +62,7 @@ export function CategoryBannerAdmin({
     } finally {
       setBannersLoading(false);
     }
-  }, []);
+  }, [businessId]);
 
   useEffect(() => {
     if (!isActive) return;
@@ -114,7 +116,7 @@ export function CategoryBannerAdmin({
 
     setUploading(true);
     try {
-      const url = await uploadCategoryBannerImage(file);
+      const url = await uploadCategoryBannerImage(file, businessId);
       setImageUrl(url);
       toast.success("Yuksek kalite afis yuklendi (1920px / WebP 0.95).");
     } catch (uploadError) {
@@ -171,7 +173,12 @@ export function CategoryBannerAdmin({
 
     setSaving(true);
     try {
-      await upsertCategoryBanner(categoryName, finalImageUrl, description);
+      await upsertCategoryBanner(
+        categoryName,
+        finalImageUrl,
+        description,
+        businessId,
+      );
       toast.success(`🎉 ${categoryName} afisi kaydedildi!`);
       setImageUrl("");
       await loadBanners();

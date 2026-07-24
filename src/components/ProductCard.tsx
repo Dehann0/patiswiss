@@ -15,9 +15,14 @@ import { ProductImage } from "./ProductImage";
 interface ProductCardProps {
   item: MenuItem;
   onSelect?: (item: MenuItem) => void;
+  primaryColor?: string;
 }
 
-export function ProductCard({ item, onSelect }: ProductCardProps) {
+export function ProductCard({
+  item,
+  onSelect,
+  primaryColor = "#4A5D4E",
+}: ProductCardProps) {
   const badgeClass = getBadgeClasses(item.ETIKET);
   const discounted = hasValidDiscount(item.FIYAT, item.INDIRIMLI_FIYAT);
   const showBadge = Boolean(item.ETIKET?.trim());
@@ -58,14 +63,20 @@ export function ProductCard({ item, onSelect }: ProductCardProps) {
                 <span className="text-xs text-gray-400 line-through">
                   {formatPrice(item["FİYAT"] || item.FIYAT)}
                 </span>
-                <span className="text-base font-bold text-[#4A5D4E]">
+                <span
+                  className="text-base font-bold"
+                  style={{ color: primaryColor }}
+                >
                   {formatPrice(
                     item["İndirimli Fiyat"] || item.INDIRIMLI_FIYAT,
                   )}
                 </span>
               </div>
             ) : (
-              <span className="text-base font-bold text-[#4A5D4E]">
+              <span
+                className="text-base font-bold"
+                style={{ color: primaryColor }}
+              >
                 {formatPrice(item["FİYAT"] || item.FIYAT)}
               </span>
             )}
@@ -93,7 +104,11 @@ export function ProductCard({ item, onSelect }: ProductCardProps) {
 
             {prepTime ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-medium text-gray-600">
-                <Clock className="h-3 w-3 text-[#4A5D4E]" strokeWidth={2} />
+                <Clock
+                  className="h-3 w-3"
+                  style={{ color: primaryColor }}
+                  strokeWidth={2}
+                />
                 {prepTime.toLowerCase()}
               </span>
             ) : null}

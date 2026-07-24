@@ -6,12 +6,14 @@ interface CategoryTabsProps {
   tabs: string[];
   activeTab: string;
   onTabChange: (tab: string) => void;
+  primaryColor?: string;
 }
 
 export function CategoryTabs({
   tabs,
   activeTab,
   onTabChange,
+  primaryColor = "#4A5D4E",
 }: CategoryTabsProps) {
   return (
     <div className="sticky top-0 z-30 border-b border-gray-100 bg-[#F9F9F9]/95 backdrop-blur-md">
@@ -27,9 +29,10 @@ export function CategoryTabs({
               onClick={() => onTabChange(tab)}
               className={`shrink-0 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-200 ${
                 isActive
-                  ? "bg-[#4A5D4E] text-white shadow-sm"
+                  ? "text-white shadow-sm"
                   : "bg-[#EDEDED] text-gray-700 hover:bg-[#E4E4E4]"
               }`}
+              style={isActive ? { backgroundColor: primaryColor } : undefined}
             >
               {tab}
             </button>

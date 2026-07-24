@@ -2,15 +2,12 @@
 
 import { useEffect } from "react";
 import { Instagram, MapPin, X } from "lucide-react";
-import {
-  BUSINESS,
-  OPENING_HOURS,
-  SERVICE_HOURS,
-  SOCIAL_LINKS,
-} from "@/lib/business";
+import { OPENING_HOURS, SERVICE_HOURS } from "@/lib/business";
+import type { TenantContext } from "@/types/tenant";
 
 interface InfoModalProps {
   isOpen: boolean;
+  tenant: TenantContext;
   onClose: () => void;
 }
 
@@ -38,7 +35,7 @@ function HoursList({
   );
 }
 
-export function InfoModal({ isOpen, onClose }: InfoModalProps) {
+export function InfoModal({ isOpen, tenant, onClose }: InfoModalProps) {
   useEffect(() => {
     if (!isOpen) return;
 
@@ -56,6 +53,30 @@ export function InfoModal({ isOpen, onClose }: InfoModalProps) {
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
+
+  const socialLinks = [
+    tenant.instagramUrl
+      ? {
+          name: "Instagram",
+          handle: tenant.instagramUrl.replace(/^https?:\/\//, ""),
+          href: tenant.instagramUrl,
+          type: "instagram" as const,
+        }
+      : null,
+    tenant.mapsUrl
+      ? {
+          name: "Google Maps",
+          handle: "Yol tarifi",
+          href: tenant.mapsUrl,
+          type: "maps" as const,
+        }
+      : null,
+  ].filter(Boolean) as Array<{
+    name: string;
+    handle: string;
+    href: string;
+    type: "instagram" | "maps";
+  }>;
 
   return (
     <div
@@ -87,7 +108,8 @@ export function InfoModal({ isOpen, onClose }: InfoModalProps) {
           </button>
           <a
             href="tel:05446988842"
-            className="mt-2 block text-center text-[13px] font-medium tracking-[0.08em] text-neutral-400 transition hover:text-[#4c7a70]"
+            className="mt-2 block text-center text-[13px] font-medium tracking-[0.08em] text-neutral-400 transition hover:opacity-80"
+            style={{ color: undefined }}
           >
             Eniac Bilişim
           </a>
@@ -98,7 +120,8 @@ export function InfoModal({ isOpen, onClose }: InfoModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#4c7a70] text-white transition hover:bg-[#3f655d]"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-white transition hover:opacity-90"
+            style={{ backgroundColor: tenant.primaryColor }}
             aria-label="Kapat"
           >
             <X className="h-5 w-5" />
@@ -113,85 +136,92 @@ export function InfoModal({ isOpen, onClose }: InfoModalProps) {
           <section>
             <div className="flex gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-neutral-100">
-                <MapPin className="h-5 w-5 text-[#4c7a70]" />
+                <MapPin
+                  className="h-5 w-5"
+                  style={{ color: tenant.primaryColor }}
+                />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-bold text-neutral-900">Adres</h3>
-                  <a
-                    href={BUSINESS.mapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-neutral-400"
-                  >
-                    Yol Tarifi Al &gt;
-                  </a>
+                  {tenant.mapsUrl ? (
+                    <a
+                      href={tenant.mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-neutral-400"
+                    >
+                      Yol Tarifi Al &gt;
+                    </a>
+                  ) : null}
                 </div>
                 <p className="mt-2 text-sm leading-relaxed text-neutral-600">
-                  {BUSINESS.address}
+                  {tenant.address}
                 </p>
-                <a
-                  href={BUSINESS.phoneHref}
-                  className="mt-3 inline-block text-lg font-bold text-neutral-900"
-                >
-                  {BUSINESS.phone}
-                </a>
+                {tenant.phone ? (
+                  <a
+                    href={tenant.phoneHref}
+                    className="mt-3 inline-block text-lg font-bold text-neutral-900"
+                  >
+                    {tenant.phone}
+                  </a>
+                ) : null}
               </div>
             </div>
           </section>
 
           <section className="text-center">
-            <h3 className="text-lg font-bold text-neutral-900">
-              {BUSINESS.name}
-            </h3>
+            <h3 className="text-lg font-bold text-neutral-900">{tenant.name}</h3>
             <p className="mt-3 text-sm leading-relaxed text-neutral-600">
-              {BUSINESS.description}
+              {tenant.description}
             </p>
           </section>
 
-          <section>
-            <div className="mb-4 flex items-center gap-3">
-              <div className="h-px flex-1 bg-neutral-200" />
-              <h3 className="text-xs font-semibold tracking-[0.2em] text-neutral-400">
-                BİZİ TAKİP ET
-              </h3>
-              <div className="h-px flex-1 bg-neutral-200" />
-            </div>
+          {socialLinks.length > 0 ? (
+            <section>
+              <div className="mb-4 flex items-center gap-3">
+                <div className="h-px flex-1 bg-neutral-200" />
+                <h3 className="text-xs font-semibold tracking-[0.2em] text-neutral-400">
+                  BİZİ TAKİP ET
+                </h3>
+                <div className="h-px flex-1 bg-neutral-200" />
+              </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              {SOCIAL_LINKS.map((link) => (
-                <a
-                  key={link.name}
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-3 rounded-2xl border border-neutral-100 bg-white p-3 shadow-sm transition hover:bg-neutral-50"
-                >
-                  <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-full bg-neutral-50 ${
-                      link.type === "instagram"
-                        ? "text-pink-500"
-                        : "text-blue-500"
-                    }`}
+              <div className="grid grid-cols-2 gap-3">
+                {socialLinks.map((link) => (
+                  <a
+                    key={link.name}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-3 rounded-2xl border border-neutral-100 bg-white p-3 shadow-sm transition hover:bg-neutral-50"
                   >
-                    {link.type === "instagram" ? (
-                      <Instagram className="h-5 w-5" />
-                    ) : (
-                      <MapPin className="h-5 w-5" />
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-neutral-900">
-                      {link.name}
-                    </p>
-                    <p className="truncate text-xs text-neutral-400">
-                      {link.handle}
-                    </p>
-                  </div>
-                </a>
-              ))}
-            </div>
-          </section>
+                    <div
+                      className={`flex h-10 w-10 items-center justify-center rounded-full bg-neutral-50 ${
+                        link.type === "instagram"
+                          ? "text-pink-500"
+                          : "text-blue-500"
+                      }`}
+                    >
+                      {link.type === "instagram" ? (
+                        <Instagram className="h-5 w-5" />
+                      ) : (
+                        <MapPin className="h-5 w-5" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-neutral-900">
+                        {link.name}
+                      </p>
+                      <p className="truncate text-xs text-neutral-400">
+                        {link.handle}
+                      </p>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </section>
+          ) : null}
 
           <section>
             <div className="mb-4 flex items-center gap-3">
@@ -210,7 +240,8 @@ export function InfoModal({ isOpen, onClose }: InfoModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="w-full rounded-2xl bg-[#4c7a70] py-3.5 text-sm font-semibold text-white transition hover:bg-[#3f655d]"
+            className="w-full rounded-2xl py-3.5 text-sm font-semibold text-white transition hover:opacity-90"
+            style={{ backgroundColor: tenant.primaryColor }}
           >
             Kapat
           </button>

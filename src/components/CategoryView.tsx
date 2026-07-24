@@ -55,9 +55,14 @@ export function CategoryBanner({
 interface ProductListProps {
   items: MenuItem[];
   onProductSelect?: (item: MenuItem) => void;
+  primaryColor?: string;
 }
 
-export function ProductList({ items, onProductSelect }: ProductListProps) {
+export function ProductList({
+  items,
+  onProductSelect,
+  primaryColor,
+}: ProductListProps) {
   return (
     <section className="space-y-3 bg-[#F9F9F9] px-4 pb-32 pt-4">
       {items.map((item) => (
@@ -65,6 +70,7 @@ export function ProductList({ items, onProductSelect }: ProductListProps) {
           key={item.ID}
           item={item}
           onSelect={onProductSelect}
+          primaryColor={primaryColor}
         />
       ))}
     </section>

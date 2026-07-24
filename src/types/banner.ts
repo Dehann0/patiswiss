@@ -1,5 +1,6 @@
 export interface CategoryBanner {
   id: string;
+  business_id?: string | null;
   category_name: string;
   image_url: string;
   description: string;

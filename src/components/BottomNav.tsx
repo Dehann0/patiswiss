@@ -10,12 +10,14 @@ interface BottomNavProps {
   onInfoClick: () => void;
   onSearchClick: () => void;
   onMenuClick: () => void;
+  primaryColor?: string;
 }
 
 export function BottomNav({
   onInfoClick,
   onSearchClick,
   onMenuClick,
+  primaryColor = "#4c7a70",
 }: BottomNavProps) {
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-40">
@@ -57,7 +59,8 @@ export function BottomNav({
             <button
               type="button"
               onClick={onMenuClick}
-              className="flex h-16 w-16 items-center justify-center rounded-full bg-[#4c7a70] text-white shadow-xl transition hover:bg-[#3f655d]"
+              className="flex h-16 w-16 items-center justify-center rounded-full text-white shadow-xl transition hover:opacity-90"
+              style={{ backgroundColor: primaryColor }}
               aria-label="Menü"
             >
               <BookOpen className="h-7 w-7" />
@@ -67,7 +70,8 @@ export function BottomNav({
             </span>
             <a
               href="tel:05446988842"
-              className="mt-px text-[12px] font-medium leading-none tracking-wide text-neutral-400 transition hover:text-[#4c7a70]"
+              className="mt-px text-[12px] font-medium leading-none tracking-wide text-neutral-400 transition hover:opacity-80"
+              style={{ ["--hover-brand" as string]: primaryColor }}
             >
               Eniac Bilişim
             </a>
