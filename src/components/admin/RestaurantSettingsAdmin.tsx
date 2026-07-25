@@ -36,7 +36,7 @@ export function RestaurantSettingsAdmin({
     } catch (error) {
       console.error("loadSettings failed:", error);
       toast.error(
-        error instanceof Error ? error.message : "Ayarlar yuklenemedi.",
+        error instanceof Error ? error.message : "Logo bilgisi yuklenemedi.",
       );
     } finally {
       setLoading(false);
@@ -48,15 +48,6 @@ export function RestaurantSettingsAdmin({
     void loadSettings();
   }, [isActive, businessId, loadSettings]);
 
-  const updateField = <K extends keyof RestaurantSettings>(
-    key: K,
-    value: RestaurantSettings[K],
-  ) => {
-    setSettings((current) =>
-      current ? { ...current, [key]: value } : current,
-    );
-  };
-
   const handleLogoUpload = async (file: File | undefined) => {
     if (!file?.type.startsWith("image/") || !businessId) {
       toast.error("Gecerli bir logo secin.");
@@ -66,8 +57,10 @@ export function RestaurantSettingsAdmin({
     setUploadingLogo(true);
     try {
       const url = await uploadRestaurantLogo(businessId, file);
-      updateField("logo_url", url);
-      toast.success("Logo yuklendi.");
+      setSettings((current) =>
+        current ? { ...current, logo_url: url } : current,
+      );
+      toast.success("Logo yuklendi. Kaydetmeyi unutmayin.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Logo yuklenemedi.");
     } finally {
@@ -78,23 +71,21 @@ export function RestaurantSettingsAdmin({
   const handleSave = async () => {
     if (!settings || !businessId) return;
 
+    if (!settings.logo_url?.trim()) {
+      toast.error("Once bir logo secin veya yukleyin.");
+      return;
+    }
+
     setSaving(true);
     try {
       const saved = await upsertRestaurantSettings(businessId, {
         logo_url: settings.logo_url,
-        phone: settings.phone,
-        address: settings.address,
-        description: settings.description,
-        primary_color: settings.primary_color,
-        secondary_color: settings.secondary_color,
-        maps_url: settings.maps_url,
-        instagram_url: settings.instagram_url,
       });
       setSettings(saved);
-      toast.success(`${businessName} ayarlari kaydedildi.`);
+      toast.success("Logo kaydedildi.");
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Ayarlar kaydedilemedi.",
+        error instanceof Error ? error.message : "Logo kaydedilemedi.",
       );
     } finally {
       setSaving(false);
@@ -112,144 +103,53 @@ export function RestaurantSettingsAdmin({
   return (
     <section className="rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm">
       <div className="mb-6">
-        <h2 className="text-xl font-bold text-neutral-900">Dukkan Ayarlari</h2>
+        <h2 className="text-xl font-bold text-neutral-900">Logo Yukleme</h2>
         <p className="mt-1 text-sm text-neutral-500">
-          {businessName} icin logo, renk ve iletisim bilgilerini yonet.
+          {businessName} icin menude gorunecek logoyu yukleyin.
         </p>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="lg:col-span-2">
-          <span className="mb-1.5 block text-sm font-medium">Logo</span>
-          <div
-            onClick={() => document.getElementById("restaurant-logo")?.click()}
-            className="relative cursor-pointer rounded-2xl border-2 border-dashed border-neutral-200 bg-neutral-50 p-4 transition hover:border-[#4c7a70]/50"
-          >
-            {settings.logo_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={settings.logo_url}
-                alt={`${businessName} logo`}
-                className="mx-auto h-28 w-auto max-w-full object-contain"
-              />
-            ) : (
-              <div className="flex min-h-28 flex-col items-center justify-center text-neutral-500">
-                <ImagePlus className="mb-2 h-8 w-8" />
-                <p className="text-sm font-medium">Logo yukle</p>
-              </div>
-            )}
-            {uploadingLogo ? (
-              <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/40">
-                <Loader2 className="h-8 w-8 animate-spin text-white" />
-              </div>
-            ) : null}
-          </div>
-          <input
-            id="restaurant-logo"
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(event) => void handleLogoUpload(event.target.files?.[0])}
-          />
+      <div>
+        <span className="mb-1.5 block text-sm font-medium">Logo</span>
+        <div
+          onClick={() => document.getElementById("restaurant-logo")?.click()}
+          className="relative cursor-pointer rounded-2xl border-2 border-dashed border-neutral-200 bg-neutral-50 p-6 transition hover:border-[#4c7a70]/50"
+        >
+          {settings.logo_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={settings.logo_url}
+              alt={`${businessName} logo`}
+              className="mx-auto h-36 w-auto max-w-full object-contain"
+            />
+          ) : (
+            <div className="flex min-h-36 flex-col items-center justify-center text-neutral-500">
+              <ImagePlus className="mb-2 h-8 w-8" />
+              <p className="text-sm font-medium">Logo sec / yukle</p>
+            </div>
+          )}
+          {uploadingLogo ? (
+            <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/40">
+              <Loader2 className="h-8 w-8 animate-spin text-white" />
+            </div>
+          ) : null}
         </div>
-
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium">Telefon</span>
-          <input
-            value={settings.phone}
-            onChange={(event) => updateField("phone", event.target.value)}
-            className="w-full rounded-2xl border border-neutral-200 px-4 py-3 outline-none focus:border-[#4c7a70]"
-            placeholder="0432 222 22 02"
-          />
-        </label>
-
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium">Ana Renk</span>
-          <div className="flex items-center gap-3">
-            <input
-              type="color"
-              value={settings.primary_color || "#4c7a70"}
-              onChange={(event) =>
-                updateField("primary_color", event.target.value)
-              }
-              className="h-12 w-14 cursor-pointer rounded-xl border border-neutral-200 bg-white p-1"
-            />
-            <input
-              value={settings.primary_color}
-              onChange={(event) =>
-                updateField("primary_color", event.target.value)
-              }
-              className="w-full rounded-2xl border border-neutral-200 px-4 py-3 outline-none focus:border-[#4c7a70]"
-              placeholder="#4c7a70"
-            />
-          </div>
-        </label>
-
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium">Ikincil Renk</span>
-          <div className="flex items-center gap-3">
-            <input
-              type="color"
-              value={settings.secondary_color || "#8fd0c2"}
-              onChange={(event) =>
-                updateField("secondary_color", event.target.value)
-              }
-              className="h-12 w-14 cursor-pointer rounded-xl border border-neutral-200 bg-white p-1"
-            />
-            <input
-              value={settings.secondary_color}
-              onChange={(event) =>
-                updateField("secondary_color", event.target.value)
-              }
-              className="w-full rounded-2xl border border-neutral-200 px-4 py-3 outline-none focus:border-[#4c7a70]"
-              placeholder="#8fd0c2"
-            />
-          </div>
-        </label>
-
-        <label className="block lg:col-span-2">
-          <span className="mb-1.5 block text-sm font-medium">Adres</span>
-          <textarea
-            rows={2}
-            value={settings.address}
-            onChange={(event) => updateField("address", event.target.value)}
-            className="w-full resize-none rounded-2xl border border-neutral-200 px-4 py-3 outline-none focus:border-[#4c7a70]"
-          />
-        </label>
-
-        <label className="block lg:col-span-2">
-          <span className="mb-1.5 block text-sm font-medium">
-            Dukkan Aciklamasi (About)
-          </span>
-          <textarea
-            rows={3}
-            value={settings.description}
-            onChange={(event) => updateField("description", event.target.value)}
-            className="w-full resize-none rounded-2xl border border-neutral-200 px-4 py-3 outline-none focus:border-[#4c7a70]"
-            placeholder="Musteri Bilgi penceresinde gorunecek aciklama"
-          />
-        </label>
-
-        <label className="block lg:col-span-2">
-          <span className="mb-1.5 block text-sm font-medium">
-            Google Maps URL
-          </span>
-          <input
-            value={settings.maps_url}
-            onChange={(event) => updateField("maps_url", event.target.value)}
-            className="w-full rounded-2xl border border-neutral-200 px-4 py-3 outline-none focus:border-[#4c7a70]"
-            placeholder="https://maps.app.goo.gl/..."
-          />
-        </label>
+        <input
+          id="restaurant-logo"
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(event) => void handleLogoUpload(event.target.files?.[0])}
+        />
       </div>
 
       <button
         type="button"
-        disabled={saving || uploadingLogo}
+        disabled={saving || uploadingLogo || !settings.logo_url?.trim()}
         onClick={() => void handleSave()}
         className="mt-5 w-full rounded-2xl bg-[#4c7a70] py-3 text-sm font-semibold text-white hover:bg-[#3f675f] disabled:opacity-60 sm:w-auto sm:px-8"
       >
-        {saving ? "Kaydediliyor..." : "Ayarlari Kaydet"}
+        {saving ? "Kaydediliyor..." : "Logoyu Kaydet"}
       </button>
     </section>
   );

@@ -181,44 +181,23 @@ export async function fetchRestaurantSettings(
 }
 
 /**
- * Dükkan sahibi ayar güncellemesi.
- * is_active (lisans) ve video_url KASITLI olarak yazılmaz — sadece Süper Admin yönetir.
+ * Dükkan sahibi ayar güncellemesi — SADECE logo_url.
+ * Renk, adres, maps, telefon, video, is_active vb. ASLA ezilmez (Süper Admin).
  */
 export async function upsertRestaurantSettings(
   businessId: string,
-  payload: Partial<
-    Pick<
-      RestaurantSettings,
-      | "logo_url"
-      | "phone"
-      | "address"
-      | "description"
-      | "primary_color"
-      | "secondary_color"
-      | "maps_url"
-      | "instagram_url"
-    >
-  >,
+  payload: Pick<RestaurantSettings, "logo_url">,
 ): Promise<RestaurantSettings> {
   try {
     const { supabase } = await requireAuthSession();
-
-    // Güvenlik: is_active ve video_url istemciden asla yazılmaz
-    const brandingPayload = {
-      logo_url: payload.logo_url ?? "",
-      phone: payload.phone ?? "",
-      address: payload.address ?? "",
-      description: payload.description ?? "",
-      primary_color: payload.primary_color ?? DEFAULT_PRIMARY_COLOR,
-      secondary_color: payload.secondary_color ?? DEFAULT_SECONDARY_COLOR,
-      maps_url: payload.maps_url ?? "",
-      instagram_url: payload.instagram_url ?? "",
-      updated_at: new Date().toISOString(),
-    };
+    const logoUrl = String(payload.logo_url ?? "").trim();
 
     const { data: updated, error: updateError } = await supabase
       .from("restaurant_settings")
-      .update(brandingPayload)
+      .update({
+        logo_url: logoUrl,
+        updated_at: new Date().toISOString(),
+      })
       .eq("business_id", businessId)
       .select("*")
       .maybeSingle();
@@ -232,9 +211,17 @@ export async function upsertRestaurantSettings(
         .from("restaurant_settings")
         .insert({
           business_id: businessId,
-          ...brandingPayload,
+          logo_url: logoUrl,
           video_url: "",
+          phone: "",
+          address: "",
+          description: "",
+          primary_color: DEFAULT_PRIMARY_COLOR,
+          secondary_color: DEFAULT_SECONDARY_COLOR,
+          maps_url: "",
+          instagram_url: "",
           is_active: true,
+          updated_at: new Date().toISOString(),
         })
         .select("*")
         .single();

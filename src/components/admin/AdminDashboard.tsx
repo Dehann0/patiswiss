@@ -285,7 +285,7 @@ export function AdminDashboard() {
             [
               ["products", "Urunler"],
               ["banners", "Kategori Afisleri"],
-              ["settings", "Ayarlar"],
+              ["settings", "Logo Yukleme"],
             ] as const
           ).map(([key, label]) => (
             <button
