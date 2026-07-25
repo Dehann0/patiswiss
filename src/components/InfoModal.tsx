@@ -53,38 +53,19 @@ export function InfoModal({ isOpen, tenant, onClose }: InfoModalProps) {
 
   if (!isOpen) return null;
 
+  // about ← restaurant_settings.description
+  const about = tenant.description?.trim() ?? "";
   const address = tenant.address?.trim() ?? "";
-  const description = tenant.description?.trim() ?? "";
+  const mapsUrl = tenant.mapsUrl?.trim() ?? "";
   const phone = tenant.phone?.trim() ?? "";
   const openingHours = tenant.openingHours ?? [];
   const serviceHours = tenant.serviceHours ?? [];
+  const instagramUrl = tenant.instagramUrl?.trim() ?? "";
 
-  const socialLinks = [
-    tenant.instagramUrl?.trim()
-      ? {
-          name: "Instagram",
-          handle: tenant.instagramUrl.replace(/^https?:\/\//, ""),
-          href: tenant.instagramUrl,
-          type: "instagram" as const,
-        }
-      : null,
-    tenant.mapsUrl?.trim()
-      ? {
-          name: "Google Maps",
-          handle: "Yol tarifi",
-          href: tenant.mapsUrl,
-          type: "maps" as const,
-        }
-      : null,
-  ].filter(Boolean) as Array<{
-    name: string;
-    handle: string;
-    href: string;
-    type: "instagram" | "maps";
-  }>;
-
-  const hasAddressBlock = Boolean(address || phone || tenant.mapsUrl?.trim());
-  const hasAboutBlock = Boolean(tenant.name?.trim() || description);
+  const openMaps = () => {
+    if (!mapsUrl) return;
+    window.open(mapsUrl, "_blank", "noopener,noreferrer");
+  };
 
   return (
     <div
@@ -135,14 +116,27 @@ export function InfoModal({ isOpen, tenant, onClose }: InfoModalProps) {
           </button>
         </div>
 
-        <div className="flex-1 space-y-8 overflow-y-auto px-6 pb-4">
+        <div className="flex-1 space-y-6 overflow-y-auto px-6 pb-4">
           {openingHours.length > 0 ? (
             <section>
               <HoursList hours={openingHours} />
             </section>
           ) : null}
 
-          {hasAddressBlock ? (
+          {about ? (
+            <section className="text-center">
+              {tenant.name?.trim() ? (
+                <h3 className="text-lg font-bold text-neutral-900">
+                  {tenant.name}
+                </h3>
+              ) : null}
+              <p className="mt-3 text-sm leading-relaxed text-neutral-600">
+                {about}
+              </p>
+            </section>
+          ) : null}
+
+          {address ? (
             <section>
               <div className="flex gap-4">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-neutral-100">
@@ -152,24 +146,10 @@ export function InfoModal({ isOpen, tenant, onClose }: InfoModalProps) {
                   />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-bold text-neutral-900">Adres</h3>
-                    {tenant.mapsUrl?.trim() ? (
-                      <a
-                        href={tenant.mapsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs text-neutral-400"
-                      >
-                        Yol Tarifi Al &gt;
-                      </a>
-                    ) : null}
-                  </div>
-                  {address ? (
-                    <p className="mt-2 text-sm leading-relaxed text-neutral-600">
-                      {address}
-                    </p>
-                  ) : null}
+                  <h3 className="font-bold text-neutral-900">Adres</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+                    {address}
+                  </p>
                   {phone && tenant.phoneHref ? (
                     <a
                       href={tenant.phoneHref}
@@ -183,22 +163,21 @@ export function InfoModal({ isOpen, tenant, onClose }: InfoModalProps) {
             </section>
           ) : null}
 
-          {hasAboutBlock ? (
-            <section className="text-center">
-              {tenant.name?.trim() ? (
-                <h3 className="text-lg font-bold text-neutral-900">
-                  {tenant.name}
-                </h3>
-              ) : null}
-              {description ? (
-                <p className="mt-3 text-sm leading-relaxed text-neutral-600">
-                  {description}
-                </p>
-              ) : null}
+          {mapsUrl ? (
+            <section>
+              <button
+                type="button"
+                onClick={openMaps}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-semibold text-white transition hover:opacity-90"
+                style={{ backgroundColor: tenant.primaryColor }}
+              >
+                <MapPin className="h-4 w-4" />
+                Dükkan Konumu
+              </button>
             </section>
           ) : null}
 
-          {socialLinks.length > 0 ? (
+          {instagramUrl ? (
             <section>
               <div className="mb-4 flex items-center gap-3">
                 <div className="h-px flex-1 bg-neutral-200" />
@@ -208,39 +187,22 @@ export function InfoModal({ isOpen, tenant, onClose }: InfoModalProps) {
                 <div className="h-px flex-1 bg-neutral-200" />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                {socialLinks.map((link) => (
-                  <a
-                    key={link.name}
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 rounded-2xl border border-neutral-100 bg-white p-3 shadow-sm transition hover:bg-neutral-50"
-                  >
-                    <div
-                      className={`flex h-10 w-10 items-center justify-center rounded-full bg-neutral-50 ${
-                        link.type === "instagram"
-                          ? "text-pink-500"
-                          : "text-blue-500"
-                      }`}
-                    >
-                      {link.type === "instagram" ? (
-                        <Instagram className="h-5 w-5" />
-                      ) : (
-                        <MapPin className="h-5 w-5" />
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-neutral-900">
-                        {link.name}
-                      </p>
-                      <p className="truncate text-xs text-neutral-400">
-                        {link.handle}
-                      </p>
-                    </div>
-                  </a>
-                ))}
-              </div>
+              <a
+                href={instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 rounded-2xl border border-neutral-100 bg-white p-3 shadow-sm transition hover:bg-neutral-50"
+              >
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-50 text-pink-500">
+                  <Instagram className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-neutral-900">Instagram</p>
+                  <p className="truncate text-xs text-neutral-400">
+                    {instagramUrl.replace(/^https?:\/\//, "")}
+                  </p>
+                </div>
+              </a>
             </section>
           ) : null}
 

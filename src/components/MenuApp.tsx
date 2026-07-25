@@ -248,123 +248,127 @@ export function MenuApp({
   const showLandingSkeleton = view === "landing" && loading && !dataReady;
 
   return (
-    <main
-      className="mx-auto min-h-screen max-w-lg bg-[#F9F9F9]"
-      style={cssVars}
-    >
-      {showLandingSkeleton ? (
-        <LandingSkeleton />
-      ) : view === "landing" ? (
-        <div className={dataReady ? "animate-fade-in" : undefined}>
-          <LandingScreen
-            tenant={tenant}
-            onCategorySelect={handleCategorySelect}
-          />
-        </div>
-      ) : showMenuSkeleton ? (
-        <section className="min-h-screen bg-[#F9F9F9] pb-32">
-          <div
-            className="px-4 py-5"
-            style={{ backgroundColor: tenant.primaryColor }}
-          >
-            <div className="flex items-center justify-between gap-3">
-              <Logo
-                variant="header"
-                name={tenant.name}
-                logoUrl={tenant.logoUrl}
-                primaryColor={tenant.primaryColor}
-              />
-              <button
-                type="button"
-                onClick={handleBackClick}
-                className="flex h-10 w-10 items-center justify-center text-2xl leading-none text-white transition hover:opacity-80"
-                aria-label="Ana menüye dön"
-              >
-                ‹
-              </button>
-            </div>
+    <div className="min-h-screen bg-neutral-200">
+      <main
+        className="relative mx-auto min-h-screen w-full max-w-lg overflow-x-hidden bg-[#F9F9F9] shadow-2xl"
+        style={cssVars}
+      >
+        {showLandingSkeleton ? (
+          <LandingSkeleton />
+        ) : view === "landing" ? (
+          <div className={dataReady ? "animate-fade-in" : undefined}>
+            <LandingScreen
+              tenant={tenant}
+              onCategorySelect={handleCategorySelect}
+            />
           </div>
-          <MenuViewSkeleton />
-        </section>
-      ) : (
-        <section
-          className={`min-h-screen bg-[#F9F9F9] pb-32 ${dataReady ? "animate-fade-in" : ""}`}
-        >
-          <div
-            className="px-4 py-5"
-            style={{ backgroundColor: tenant.primaryColor }}
-          >
-            <div className="flex items-center justify-between gap-3">
-              <Logo
-                variant="header"
-                name={tenant.name}
-                logoUrl={tenant.logoUrl}
-                primaryColor={tenant.primaryColor}
-              />
-              <button
-                type="button"
-                onClick={handleBackClick}
-                className="flex h-10 w-10 items-center justify-center text-2xl leading-none text-white transition hover:opacity-80"
-                aria-label="Ana menüye dön"
-              >
-                ‹
-              </button>
+        ) : showMenuSkeleton ? (
+          <section className="min-h-screen bg-[#F9F9F9] pb-32">
+            <div
+              className="w-full"
+              style={{ backgroundColor: tenant.primaryColor }}
+            >
+              <div className="container mx-auto flex max-w-lg items-center justify-between gap-3 px-4 py-5">
+                <Logo
+                  variant="header"
+                  name={tenant.name}
+                  logoUrl={tenant.logoUrl}
+                  primaryColor={tenant.primaryColor}
+                />
+                <button
+                  type="button"
+                  onClick={handleBackClick}
+                  className="flex h-10 w-10 items-center justify-center text-2xl leading-none text-white transition hover:opacity-80"
+                  aria-label="Ana menüye dön"
+                >
+                  ‹
+                </button>
+              </div>
             </div>
-          </div>
+            <MenuViewSkeleton />
+          </section>
+        ) : (
+          <section
+            className={`min-h-screen bg-[#F9F9F9] pb-32 ${dataReady ? "animate-fade-in" : ""}`}
+          >
+            <div
+              className="w-full"
+              style={{ backgroundColor: tenant.primaryColor }}
+            >
+              <div className="container mx-auto flex max-w-lg items-center justify-between gap-3 px-4 py-5">
+                <Logo
+                  variant="header"
+                  name={tenant.name}
+                  logoUrl={tenant.logoUrl}
+                  primaryColor={tenant.primaryColor}
+                />
+                <button
+                  type="button"
+                  onClick={handleBackClick}
+                  className="flex h-10 w-10 items-center justify-center text-2xl leading-none text-white transition hover:opacity-80"
+                  aria-label="Ana menüye dön"
+                >
+                  ‹
+                </button>
+              </div>
+            </div>
 
-          <CategoryTabs
-            tabs={subCategories ?? []}
-            activeTab={activeSubCategory}
-            onTabChange={setActiveSubCategory}
-            primaryColor={tenant.primaryColor}
-          />
-
-          {activeSubCategory ? (
-            <>
-              <CategoryBanner
-                key={activeSubCategory}
-                category={activeSubCategory}
-                description={activeBannerData.description}
-                imageUrl={activeBannerData.imageUrl}
-                productCount={filteredItems?.length ?? 0}
-              />
-              <ProductList
-                items={filteredItems ?? []}
-                onProductSelect={setSelectedProduct}
+            <div className="container mx-auto max-w-lg px-0">
+              <CategoryTabs
+                tabs={subCategories ?? []}
+                activeTab={activeSubCategory}
+                onTabChange={setActiveSubCategory}
                 primaryColor={tenant.primaryColor}
               />
-            </>
-          ) : null}
-        </section>
-      )}
 
-      <BottomNav
-        primaryColor={tenant.primaryColor}
-        onInfoClick={() => setInfoOpen(true)}
-        onSearchClick={() => setSearchOpen(true)}
-        onMenuClick={handleMenuClick}
-      />
+              {activeSubCategory ? (
+                <>
+                  <CategoryBanner
+                    key={activeSubCategory}
+                    category={activeSubCategory}
+                    description={activeBannerData.description}
+                    imageUrl={activeBannerData.imageUrl}
+                    productCount={filteredItems?.length ?? 0}
+                  />
+                  <ProductList
+                    items={filteredItems ?? []}
+                    onProductSelect={setSelectedProduct}
+                    primaryColor={tenant.primaryColor}
+                  />
+                </>
+              ) : null}
+            </div>
+          </section>
+        )}
 
-      <SearchModal
-        isOpen={searchOpen}
-        items={items ?? []}
-        onClose={() => setSearchOpen(false)}
-        onProductSelect={(item) => {
-          setSearchOpen(false);
-          setSelectedProduct(item);
-        }}
-      />
+        <BottomNav
+          primaryColor={tenant.primaryColor}
+          onInfoClick={() => setInfoOpen(true)}
+          onSearchClick={() => setSearchOpen(true)}
+          onMenuClick={handleMenuClick}
+        />
 
-      <ProductDetailModal
-        item={selectedProduct}
-        onClose={() => setSelectedProduct(null)}
-      />
+        <SearchModal
+          isOpen={searchOpen}
+          items={items ?? []}
+          onClose={() => setSearchOpen(false)}
+          onProductSelect={(item) => {
+            setSearchOpen(false);
+            setSelectedProduct(item);
+          }}
+        />
 
-      <InfoModal
-        isOpen={infoOpen}
-        tenant={tenant}
-        onClose={() => setInfoOpen(false)}
-      />
-    </main>
+        <ProductDetailModal
+          item={selectedProduct}
+          onClose={() => setSelectedProduct(null)}
+        />
+
+        <InfoModal
+          isOpen={infoOpen}
+          tenant={tenant}
+          onClose={() => setInfoOpen(false)}
+        />
+      </main>
+    </div>
   );
 }

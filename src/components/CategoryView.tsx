@@ -64,7 +64,7 @@ export function ProductList({
   primaryColor,
 }: ProductListProps) {
   return (
-    <section className="space-y-3 bg-[#F9F9F9] px-4 pb-32 pt-4">
+    <section className="container mx-auto max-w-lg space-y-3 bg-[#F9F9F9] px-4 pb-32 pt-4">
       {items.map((item) => (
         <ProductCard
           key={item.ID}

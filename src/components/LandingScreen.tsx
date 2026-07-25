@@ -38,7 +38,6 @@ export function LandingScreen({
 
     const tryPlay = () => {
       void el.play().catch(() => {
-        // Autoplay engellenirse sessiz yeniden dene
         el.muted = true;
         void el.play().catch(() => setVideoFailed(true));
       });
@@ -50,8 +49,9 @@ export function LandingScreen({
   }, [videoSrc]);
 
   return (
-    <section id="landing" className="relative min-h-screen">
-      <div className="fixed inset-0 z-0 overflow-hidden bg-black">
+    <section id="landing" className="relative min-h-screen overflow-hidden">
+      {/* Video konteyner içinde kalır (tam viewport fixed degil) */}
+      <div className="absolute inset-0 z-0 overflow-hidden bg-black">
         {!videoFailed && videoSrc ? (
           <video
             key={videoSrc}
@@ -74,17 +74,19 @@ export function LandingScreen({
         )}
       </div>
 
-      <div className="pointer-events-none fixed inset-0 z-[1] bg-gradient-to-b from-black/50 via-black/40 to-black/70" />
+      <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-black/50 via-black/40 to-black/70" />
 
-      <div className="relative z-10 mx-auto flex min-h-screen max-w-lg flex-col px-6 pb-36 pt-10">
-        <Logo
-          className="mx-auto"
-          name={tenant.name}
-          logoUrl={tenant.logoUrl}
-          primaryColor={tenant.primaryColor}
-        />
+      <div className="container relative z-10 mx-auto flex min-h-screen max-w-lg flex-col px-4 pb-36 pt-10">
+        <div className="mx-auto w-full max-w-lg">
+          <Logo
+            className="mx-auto"
+            name={tenant.name}
+            logoUrl={tenant.logoUrl}
+            primaryColor={tenant.primaryColor}
+          />
+        </div>
 
-        <div className="mt-36 grid grid-cols-2 gap-4">
+        <div className="container mx-auto mt-36 grid w-full max-w-lg grid-cols-2 gap-4 px-0">
           {MAIN_CATEGORIES.map((category) => {
             const Icon = CATEGORY_ICONS[category];
 

@@ -20,8 +20,8 @@ export function BottomNav({
   primaryColor = "#4c7a70",
 }: BottomNavProps) {
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40">
-      <div className="relative mx-auto max-w-lg">
+    <nav className="fixed bottom-0 left-1/2 z-40 w-full max-w-lg -translate-x-1/2">
+      <div className="relative mx-auto w-full max-w-lg">
         <svg
           viewBox="0 0 390 88"
           className="absolute -top-6 left-0 right-0 w-full drop-shadow-[0_-4px_20px_rgba(0,0,0,0.08)]"

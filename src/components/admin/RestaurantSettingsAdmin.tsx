@@ -218,12 +218,27 @@ export function RestaurantSettingsAdmin({
         </label>
 
         <label className="block lg:col-span-2">
-          <span className="mb-1.5 block text-sm font-medium">Aciklama</span>
+          <span className="mb-1.5 block text-sm font-medium">
+            Dukkan Aciklamasi (About)
+          </span>
           <textarea
             rows={3}
             value={settings.description}
             onChange={(event) => updateField("description", event.target.value)}
             className="w-full resize-none rounded-2xl border border-neutral-200 px-4 py-3 outline-none focus:border-[#4c7a70]"
+            placeholder="Musteri Bilgi penceresinde gorunecek aciklama"
+          />
+        </label>
+
+        <label className="block lg:col-span-2">
+          <span className="mb-1.5 block text-sm font-medium">
+            Google Maps URL
+          </span>
+          <input
+            value={settings.maps_url}
+            onChange={(event) => updateField("maps_url", event.target.value)}
+            className="w-full rounded-2xl border border-neutral-200 px-4 py-3 outline-none focus:border-[#4c7a70]"
+            placeholder="https://maps.app.goo.gl/..."
           />
         </label>
       </div>
