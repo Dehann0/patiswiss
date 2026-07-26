@@ -1,4 +1,10 @@
+import type { Metadata } from "next";
 import { Toaster } from "react-hot-toast";
+
+export const metadata: Metadata = {
+  title: "Yönetim Paneli | QR Menü",
+  description: "QR Menü dükkan yönetim paneli",
+};
 
 export default function AdminLayout({
   children,

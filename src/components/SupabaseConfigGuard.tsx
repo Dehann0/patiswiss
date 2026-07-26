@@ -12,7 +12,7 @@ export function SupabaseConfigGuard({ children }: SupabaseConfigGuardProps) {
       <div className="flex min-h-screen items-center justify-center bg-[#F9F9F9] px-6">
         <div className="max-w-md rounded-3xl border border-amber-200 bg-white p-8 text-center shadow-lg">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-600">
-            Patiswiss Menu
+            QR Menü
           </p>
           <h1 className="mt-3 text-xl font-bold text-neutral-900">
             {SUPABASE_CONFIG_MISSING_MESSAGE}

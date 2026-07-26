@@ -1,4 +1,5 @@
 import { unstable_noStore as noStore } from "next/cache";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LicenseBlockedScreen } from "@/components/LicenseBlockedScreen";
 import { MenuApp } from "@/components/MenuApp";
@@ -17,6 +18,19 @@ export const revalidate = 0;
 
 interface SlugPageProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({
+  params,
+}: SlugPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const tenant = await loadTenantBySlug(slug);
+  const name = tenant?.name?.trim();
+
+  return {
+    title: name ? `${name} | QR Menü` : "QR Menü",
+    description: name ? `${name} dijital menü` : "Dijital QR menü",
+  };
 }
 
 export default async function TenantMenuPage({ params }: SlugPageProps) {

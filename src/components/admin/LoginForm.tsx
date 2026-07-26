@@ -53,11 +53,13 @@ export function LoginForm() {
       <div className="animate-fade-in relative w-full max-w-md rounded-3xl border border-white/10 bg-white/5 p-8 shadow-2xl backdrop-blur-xl">
         <div className="mb-8 text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.35em] text-[#8fd0c2]">
-            Patiswiss
+            QR Menü
           </p>
-          <h1 className="mt-3 text-3xl font-bold text-white">Admin Girisi</h1>
+          <h1 className="mt-3 text-3xl font-bold text-white">
+            Admin Giriş Paneli
+          </h1>
           <p className="mt-2 text-sm text-white/60">
-            Yonetim paneline erismek icin oturum acin.
+            Yönetim paneline erişmek için oturum açın.
           </p>
         </div>
 
@@ -78,7 +80,7 @@ export function LoginForm() {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 className="w-full bg-transparent text-white outline-none placeholder:text-white/30"
-                placeholder="admin@patiswiss.com"
+                placeholder="admin@menusec.com"
                 autoComplete="email"
                 suppressHydrationWarning
               />

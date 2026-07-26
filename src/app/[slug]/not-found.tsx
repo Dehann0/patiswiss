@@ -15,10 +15,10 @@ export default function NotFound() {
           edin.
         </p>
         <Link
-          href="/patiswiss"
+          href="/"
           className="mt-6 inline-flex rounded-2xl bg-[#4c7a70] px-5 py-3 text-sm font-semibold text-white"
         >
-          Patiswiss menüsüne git
+          Ana sayfaya dön
         </Link>
       </div>
     </main>

@@ -11,8 +11,8 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Patiswiss | Dijital Menü",
-  description: "Patiswiss dijital menü",
+  title: "QR Menü",
+  description: "Dijital QR menü",
 };
 
 export const viewport: Viewport = {
