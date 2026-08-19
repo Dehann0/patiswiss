@@ -120,6 +120,8 @@ export function RestaurantSettingsAdmin({
             <img
               src={settings.logo_url}
               alt={`${businessName} logo`}
+              loading="lazy"
+              decoding="async"
               className="mx-auto h-36 w-auto max-w-full object-contain"
             />
           ) : (

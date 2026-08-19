@@ -269,6 +269,8 @@ export function CategoryBannerAdmin({
                   <img
                     src={previewImageUrl}
                     alt="Afiş onizleme"
+                    loading="lazy"
+                    decoding="async"
                     className="mx-auto h-36 w-full max-w-md rounded-xl object-cover"
                   />
                 ) : (
@@ -331,6 +333,8 @@ export function CategoryBannerAdmin({
                 <img
                   src={getBannerImageUrl(banner.image_url)}
                   alt={banner.category_name}
+                  loading="lazy"
+                  decoding="async"
                   className="h-28 w-full object-cover"
                 />
                 <div className="px-3 py-2">

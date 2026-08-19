@@ -1,11 +1,9 @@
 import { requireAuthSession } from "@/lib/supabase";
 import { RESTAURANT_ASSETS_BUCKET } from "@/lib/storage-buckets";
-import { buildStockVideoPublicUrl } from "@/lib/tenant";
 import {
   DEFAULT_PRIMARY_COLOR,
   DEFAULT_SECONDARY_COLOR,
   PATISWISS_BUSINESS_ID,
-  STOCK_VIDEO_OPTIONS,
   type AdminBusinessMembership,
   type Business,
   type RestaurantSettings,
@@ -287,60 +285,5 @@ export async function uploadRestaurantLogo(
   } catch (error) {
     console.error("uploadRestaurantLogo failed:", error);
     throw error;
-  }
-}
-
-export function buildStockVideoUrl(fileName: string): string {
-  return buildStockVideoPublicUrl(fileName);
-}
-
-export async function listStockVideos(): Promise<
-  Array<{ label: string; fileName: string; url: string }>
-> {
-  try {
-    const { supabase } = await requireAuthSession();
-    // Videolar bucket root'unda (stock/ klasoru yok)
-    const { data, error } = await supabase.storage
-      .from(RESTAURANT_ASSETS_BUCKET)
-      .list("", { limit: 100 });
-
-    if (error || !data) {
-      return STOCK_VIDEO_OPTIONS.map((item) => ({
-        label: item.label,
-        fileName: item.fileName,
-        url: buildStockVideoUrl(item.fileName),
-      }));
-    }
-
-    const mp4Files = data
-      .map((item) => item.name)
-      .filter((name) => /\.mp4$/i.test(name));
-
-    if (mp4Files.length === 0) {
-      return STOCK_VIDEO_OPTIONS.map((item) => ({
-        label: item.label,
-        fileName: item.fileName,
-        url: buildStockVideoUrl(item.fileName),
-      }));
-    }
-
-    return mp4Files.map((fileName) => {
-      const known = STOCK_VIDEO_OPTIONS.find(
-        (item) => item.fileName.toLowerCase() === fileName.toLowerCase(),
-      );
-
-      return {
-        label: known?.label ?? fileName.replace(/\.mp4$/i, ""),
-        fileName,
-        url: buildStockVideoUrl(fileName),
-      };
-    });
-  } catch (error) {
-    console.error("listStockVideos failed:", error);
-    return STOCK_VIDEO_OPTIONS.map((item) => ({
-      label: item.label,
-      fileName: item.fileName,
-      url: buildStockVideoUrl(item.fileName),
-    }));
   }
 }

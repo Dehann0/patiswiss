@@ -390,6 +390,8 @@ export function AdminDashboard() {
                               <img
                                 src={getProductImageUrl(product.image_url)}
                                 alt={product.name}
+                                loading="lazy"
+                                decoding="async"
                                 className="h-12 w-12 rounded-xl object-cover"
                               />
                               <div>
@@ -451,6 +453,8 @@ export function AdminDashboard() {
                         <img
                           src={getProductImageUrl(product.image_url)}
                           alt={product.name}
+                          loading="lazy"
+                          decoding="async"
                           className="h-16 w-16 rounded-2xl object-cover"
                         />
                         <div className="min-w-0 flex-1">

@@ -65,6 +65,8 @@ export function ImageUploader({
           <img
             src={value}
             alt="Urun onizleme"
+            loading="lazy"
+            decoding="async"
             className="mx-auto h-40 w-full max-w-xs rounded-xl object-cover"
           />
         ) : (

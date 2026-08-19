@@ -115,11 +115,22 @@ export function MenuApp({
 
     async function loadData() {
       let loadFailed = initialLoadFailed;
+      const needsProducts = (initialItems?.length ?? 0) === 0;
+      const needsBanners = (serverBanners?.length ?? 0) === 0;
+
+      // SSR verisi varsa gereksiz client fetch yapma
+      if (!needsProducts && !needsBanners) {
+        if (!cancelled) {
+          setLoading(false);
+          setDataReady(true);
+        }
+        return;
+      }
 
       try {
         const requests: Promise<void>[] = [];
 
-        if ((initialItems?.length ?? 0) === 0) {
+        if (needsProducts) {
           requests.push(
             fetchMenuItems(tenant.businessId)
               .then((menuItems) => {
@@ -132,24 +143,28 @@ export function MenuApp({
           );
         }
 
-        requests.push(
-          loadBannersFromApi(tenant.businessId)
-            .then((banners) => {
-              if (!cancelled && (banners?.length ?? 0) > 0) {
-                setCategoryBanners(banners);
-              }
-            })
-            .catch(() => {
-              const fallbackBanners = parseBanners(initialBannersJson);
-              if (!cancelled && (fallbackBanners?.length ?? 0) > 0) {
-                setCategoryBanners(fallbackBanners);
-              } else {
-                loadFailed = true;
-              }
-            }),
-        );
+        if (needsBanners) {
+          requests.push(
+            loadBannersFromApi(tenant.businessId)
+              .then((banners) => {
+                if (!cancelled && (banners?.length ?? 0) > 0) {
+                  setCategoryBanners(banners);
+                }
+              })
+              .catch(() => {
+                const fallbackBanners = parseBanners(initialBannersJson);
+                if (!cancelled && (fallbackBanners?.length ?? 0) > 0) {
+                  setCategoryBanners(fallbackBanners);
+                } else {
+                  loadFailed = true;
+                }
+              }),
+          );
+        }
 
-        await Promise.all(requests);
+        if (requests.length > 0) {
+          await Promise.all(requests);
+        }
       } catch (error) {
         console.error("MenuApp loadData failed:", error);
         loadFailed = true;
@@ -171,6 +186,7 @@ export function MenuApp({
     };
   }, [
     initialItems?.length,
+    serverBanners?.length,
     initialBannersJson,
     initialLoadFailed,
     tenant.businessId,

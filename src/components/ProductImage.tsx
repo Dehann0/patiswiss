@@ -7,6 +7,7 @@ interface ProductImageProps {
   alt: string;
   className?: string;
   imageClassName?: string;
+  /** @deprecated Artık tüm görseller lazy; prop geriye uyumluluk için tutuluyor */
   highQuality?: boolean;
 }
 
@@ -15,7 +16,6 @@ export function ProductImage({
   alt,
   className = "",
   imageClassName = "h-full w-full object-cover",
-  highQuality = false,
 }: ProductImageProps) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -31,7 +31,7 @@ export function ProductImage({
       <img
         src={displaySrc}
         alt={alt}
-        loading={highQuality ? "eager" : "lazy"}
+        loading="lazy"
         decoding="async"
         referrerPolicy="no-referrer"
         onLoad={() => setLoaded(true)}

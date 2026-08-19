@@ -24,10 +24,6 @@ export function LandingScreen({
   const videoSrc = tenant.videoUrl?.trim() ?? "";
 
   useEffect(() => {
-    console.log("Çalıştırılan Canlı Video URL:", videoSrc);
-  }, [videoSrc]);
-
-  useEffect(() => {
     setVideoFailed(false);
     const el = videoRef.current;
     if (!el || !videoSrc) return;
@@ -35,6 +31,7 @@ export function LandingScreen({
     el.muted = true;
     el.defaultMuted = true;
     el.playsInline = true;
+    el.preload = "none";
 
     const tryPlay = () => {
       void el.play().catch(() => {
@@ -43,6 +40,7 @@ export function LandingScreen({
       });
     };
 
+    // preload=none: play() tetiklenince indirme başlar
     tryPlay();
     el.addEventListener("loadeddata", tryPlay);
     return () => el.removeEventListener("loadeddata", tryPlay);
@@ -50,7 +48,6 @@ export function LandingScreen({
 
   return (
     <section id="landing" className="relative min-h-screen overflow-hidden">
-      {/* Video konteyner içinde kalır (tam viewport fixed degil) */}
       <div className="absolute inset-0 z-0 overflow-hidden bg-black">
         {!videoFailed && videoSrc ? (
           <video
@@ -62,7 +59,7 @@ export function LandingScreen({
             muted
             playsInline
             controls={false}
-            preload="auto"
+            preload="none"
             onError={() => setVideoFailed(true)}
             className="h-full w-full object-cover object-center"
           />

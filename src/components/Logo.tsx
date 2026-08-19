@@ -38,6 +38,8 @@ export function Logo({
             <img
               src={logoUrl}
               alt={`${name} logosu`}
+              loading="lazy"
+              decoding="async"
               className="h-[3rem] w-[3rem] object-contain"
               onError={() => setImageFailed(true)}
             />
@@ -91,6 +93,8 @@ export function Logo({
         <img
           src={logoUrl}
           alt={`${name} logosu`}
+          loading="lazy"
+          decoding="async"
           className={`${dimensions.image} object-contain`}
           onError={() => setImageFailed(true)}
         />
